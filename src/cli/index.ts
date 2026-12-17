@@ -1,7 +1,11 @@
 import { stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { TOOL_NAME, VERSION } from '../constants.js';
+import reportClient from 'virtual:report-client';
+import { CONTEXT_WINDOWS, TOKENIZER_LABEL, TOOL_NAME, VERSION } from '../constants.js';
 import { analyze } from '../report/analyze.js';
+import { toReportData } from '../report/data.js';
+import { renderHtml } from '../report/html.js';
+import { defaultReportPath, writeReport } from '../report/output.js';
 import { parseCommand } from './args.js';
 import { renderSummary, shouldUseColor } from './summary.js';
 
@@ -44,6 +48,17 @@ async function main(): Promise<number> {
   const analysis = await analyze(root);
   const color = shouldUseColor(process.env, process.stdout.isTTY === true);
   process.stdout.write(renderSummary(analysis, { color, version: VERSION }));
+
+  const data = toReportData(analysis, {
+    tool: TOOL_NAME,
+    version: VERSION,
+    tokenizer: TOKENIZER_LABEL,
+    windows: CONTEXT_WINDOWS,
+    generatedAt: new Date().toISOString(),
+  });
+  const reportPath = defaultReportPath(analysis.tree.name);
+  await writeReport(reportPath, renderHtml(data, reportClient));
+  process.stdout.write(`\n  Treemap: ${reportPath}\n`);
   return 0;
 }
 

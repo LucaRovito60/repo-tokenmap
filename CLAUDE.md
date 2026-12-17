@@ -19,7 +19,7 @@ Out (do not build, do not propose): ignore-file suggestions, repo-map export for
 - TypeScript (strict), Node.js >= 22, ESM (Node 20 is end-of-life; Vitest 5 and tsup 9 need >= 22)
 - Build: tsup, single bundled CLI entry
 - Tests: Vitest
-- Treemap: d3-hierarchy + hand-written SVG/Canvas, inlined into the HTML at build time
+- Treemap: d3-hierarchy + hand-written SVG, inlined into the HTML at build time. `src/report/client/main.ts` is bundled by an esbuild plugin in `tsup.config.ts` and imported as `virtual:report-client`; d3-hierarchy and esbuild are devDependencies only
 
 ## Hard rules
 
@@ -57,7 +57,7 @@ docs/          # demo GIF and screenshots for the README
 - `npm install` - install dependencies
 - `npm run build` - bundle `src/cli/index.ts` into `dist/cli.js` (tsup)
 - `npm test` - run Vitest once; `npm run test:watch` for watch mode
-- `npm run typecheck` - `tsc --noEmit` (tsup does not type-check)
+- `npm run typecheck` - `tsc --noEmit` for Node code and for the browser code in `src/report/client/` (tsup does not type-check)
 - `node dist/cli.js <path>` - run the built CLI
 
 Tokenizer: `gpt-tokenizer`, encoding `o200k_base`, wrapped in `src/tokenizer/index.ts` (special-token strings are counted as text, never thrown on). Ignore rules: `ignore` (zero dependencies, the gitignore matcher used by ESLint and Prettier; writing a correct matcher by hand is error-prone), wrapped in `src/scanner/ignore-rules.ts`. The scanner is checked against `git ls-files` in `tests/scanner/scan.test.ts`. The public name lives only in `src/constants.ts` and `package.json`. `package.json` has `"private": true` until M8 to prevent an accidental publish.
