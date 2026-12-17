@@ -2,12 +2,21 @@
   "name": "repo-tokenmap",
   "version": "0.0.0",
   "description": "See where your repo's tokens go: a terminal summary and a zoomable treemap, 100% local.",
+  "author": "Luca Rovito",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LucaRovito60/repo-tokenmap.git"
+  },
+  "homepage": "https://github.com/LucaRovito60/repo-tokenmap#readme",
+  "bugs": {
+    "url": "https://github.com/LucaRovito60/repo-tokenmap/issues"
+  },
   "type": "module",
   "bin": {
     "repo-tokenmap": "dist/cli.js"
   },
   "files": [
-    "dist"
+    "dist/cli.js"
   ],
   "engines": {
     "node": ">=22"

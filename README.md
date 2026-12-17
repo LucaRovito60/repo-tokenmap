@@ -2,26 +2,71 @@
 
 > See where your repo's tokens go. One command, 100% local, an interactive treemap in your browser.
 
-<!-- TODO: demo GIF here (docs/demo.gif) -->
+![Treemap of the TypeScript npm package, zoomed into dist/api, with a tooltip on one file](docs/treemap.jpg)
 
 ```bash
 npx repo-tokenmap .
 ```
 
-
 ## Why
 
-AI coding agents work inside a limited context window. A few oversized files (lockfiles, fixtures, generated code, data dumps) can quietly eat a large share of it. TokenMap shows you where the weight is before your agent finds out the hard way.
+AI coding agents work inside a limited context window. A few oversized files (lockfiles, source maps, fixtures, generated code, data dumps) can quietly take a large share of it. repo-tokenmap shows you where the weight is, so you can decide what an agent should read and what it should skip.
 
 ## What you get
 
-- **Terminal summary** - estimated total tokens, share of common context-window sizes, top 10 heaviest files.
-- **Interactive treemap** - a single self-contained HTML file. Click to zoom into folders, hover for details. Works offline.
-- **Private by design** - nothing leaves your machine. No telemetry, no network calls.
+- **Terminal summary**: estimated total tokens, share of a 128K, 200K and 1M context window, the 10 heaviest files and a breakdown by top-level folder.
+- **Interactive treemap**: one self-contained HTML file in dark mode. Click a folder to zoom in, use the breadcrumbs or Esc to go back, hover for details. Files are coloured by extension. It works offline.
+- **Private by design**: nothing leaves your machine. No telemetry, no update checks, no network calls. The report page even blocks network requests with a Content-Security-Policy.
+
+```
+repo-tokenmap 1.0.0 · /home/me/repo-tokenmap
+
+  ~50.2K tokens (estimated) in 29 files · 142.3 KiB
+
+  Share of a context window
+  128K  █████████░░░░░░░░░░░░░░░    39%
+  200K  ██████░░░░░░░░░░░░░░░░░░    25%
+  1M    █░░░░░░░░░░░░░░░░░░░░░░░     5%
+
+  Top 10 files                                    Tokens  Share
+  package-lock.json                               ~36.2K    72%
+  tests/scanner/scan.test.ts                       ~1.5K     3%
+  src/scanner/index.ts                             ~1.2K     2%
+  ...
+
+  By folder                                       Tokens  Share   Files
+  (root files)                                    ~38.6K    77%       9
+  src                                              ~6.4K    13%      12
+  tests                                            ~5.2K    10%       7
+
+  Estimates from the o200k_base (via gpt-tokenizer) tokenizer. Other models count differently.
+
+  Treemap: /tmp/repo-tokenmap/repo-tokenmap.tokenmap.html
+```
 
 ## Usage
 
-<!-- TODO: flags and examples -->
+```bash
+npx repo-tokenmap [path] [options]
+```
+
+| Option | What it does |
+| --- | --- |
+| `path` | Folder to scan. Default: the current directory. |
+| `-o, --out <file>` | Write the HTML treemap to this file. Default: `<temp folder>/repo-tokenmap/<folder>.tokenmap.html`, so nothing is added to your repo. |
+| `--no-open` | Do not open the treemap in the browser. |
+| `--open` | Open it even when output is piped or `CI` is set (by default it opens only in an interactive terminal). |
+| `-h, --help` | Show help. |
+| `-v, --version` | Show the version. |
+
+Requires Node.js 22 or later. Output has no colours when `NO_COLOR` is set or when it is piped. Exit codes: `0` success, `1` runtime error, `2` bad usage.
+
+## What is scanned
+
+- Every file git would show you: `.gitignore` files are respected at every level, including `!` negations. Ignored folders such as `node_modules/` are never entered. A test checks the result against `git ls-files` on fixtures and on this repository.
+- Only `.gitignore` files inside the scanned folder count. Your global git excludes and `.git/info/exclude` are not read.
+- The folder does not need to be a git repository.
+- **Skipped and listed separately**: binary files (a NUL byte in the first 8000 bytes, the same test git uses), files over 5 MiB, and symlinks (never followed).
 
 ## How tokens are counted
 
@@ -30,19 +75,36 @@ Counts are **estimates**, and the tool always shows them with a `~`.
 - **Tokenizer:** [`gpt-tokenizer`](https://github.com/niieani/gpt-tokenizer) with the `o200k_base` encoding, the one used by OpenAI's GPT-4o and later models. It is pure JavaScript and runs fully offline.
 - **Other models count differently.** Claude, Gemini and most other models use their own tokenizers, and Claude's is not public. For those models the real number will differ from ours, by an amount that depends on the model, the language and the kind of file (code, prose, minified JSON).
 - **What the numbers are good for:** finding which files and folders are heavy *compared with each other*. Proportions are more reliable than absolute totals; treat totals and context-window percentages as a ballpark, not a budget.
-- **What is counted:** text files only. Binary files and files over the size limit are skipped and listed separately.
 
 ## What it does not do
 
-TokenMap measures what is on disk. An agent does not load a whole repository at once, so these numbers describe the potential weight of files, not the live content of a session.
+repo-tokenmap measures what is on disk. An agent does not load a whole repository at once, so these numbers describe the potential weight of files, not the live content of a session. It does not write ignore files, does not edit your `CLAUDE.md` and does not estimate costs.
 
 ## Similar tools
 
-<!-- TODO: honest comparison with Repomix (--token-count-tree), tokenu, cxpak, Mindwalk -->
+This is a crowded space, and several tools do part of this well. A short, honest comparison (checked in December 2026; these projects move fast, so check their docs):
 
-## Contributing
+| Tool | What it is | Token view |
+| --- | --- | --- |
+| [Repomix](https://repomix.com) | Packs a repo into one file for an LLM. | `--token-count-tree` prints a token tree in the terminal. The best choice if you also want the packed output. |
+| [tokenu](https://github.com/lirantal/tokenu) | A `du`-style CLI for tokens. | Per-file and per-directory counts, JSON output, several encodings. Great for scripts. |
+| [cxpak](https://github.com/Barnett-Studios/cxpak) | Rust tool that builds context packs and code intelligence for agents. | Its visual dashboard includes a treemap sized by tokens and coloured by risk, among many other features. |
+| [Mindwalk](https://github.com/cosmtrek/mindwalk) | Replays Claude Code and Codex sessions on a 3D map of the codebase. | Shows what an agent touched in a session, not a token budget of the repo. |
+| [tokenmiser](https://github.com/phlx0/tokenmiser) | Generates `.claudeignore`, a codebase index and settings to cut Claude Code usage. | Acts on the repo; repo-tokenmap only measures. |
 
-<!-- TODO -->
+**Where repo-tokenmap fits:** one command, zero config, and a focused visual answer to "which files are heavy?": a terminal summary plus a zoomable treemap you can open offline and share as a single HTML file. If you need packing, ignore files or session analysis, use one of the tools above.
+
+## Development
+
+```bash
+npm install
+npm test          # Vitest: unit, git ls-files comparison, end-to-end CLI
+npm run typecheck # Node code and the browser code of the report
+npm run build     # bundles dist/cli.js, with the report's browser code inlined
+node dist/cli.js .
+```
+
+The treemap's browser code (`src/report/client/`) is bundled with `d3-hierarchy` at build time and inlined in the HTML, so the published package has only two runtime dependencies: `gpt-tokenizer` and `ignore`.
 
 ## License
 
