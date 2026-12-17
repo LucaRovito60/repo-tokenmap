@@ -3,7 +3,7 @@ import { parseCommand } from '../../src/cli/args.js';
 
 describe('parseCommand', () => {
   it('defaults to the current directory', () => {
-    expect(parseCommand([])).toEqual({ kind: 'run', path: '.', out: undefined, open: undefined });
+    expect(parseCommand([])).toEqual({ kind: 'run', path: '.', out: undefined, open: undefined, json: undefined });
   });
 
   it('takes one path', () => {
@@ -18,8 +18,14 @@ describe('parseCommand', () => {
   });
 
   it('reads --out and --open / --no-open', () => {
-    expect(parseCommand(['.', '--out', 'r.html', '--no-open'])).toEqual({ kind: 'run', path: '.', out: 'r.html', open: false });
+    expect(parseCommand(['.', '--out', 'r.html', '--no-open'])).toEqual({ kind: 'run', path: '.', out: 'r.html', open: false, json: undefined });
     expect(parseCommand(['-o', 'r.html', '--open'])).toMatchObject({ out: 'r.html', open: true });
+  });
+
+  it('reads --json with a file or - for standard output', () => {
+    expect(parseCommand(['--json', 'r.json'])).toMatchObject({ kind: 'run', json: 'r.json' });
+    expect(parseCommand(['.', '--json', '-'])).toMatchObject({ kind: 'run', path: '.', json: '-' });
+    expect(parseCommand(['--json', '']).kind).toBe('usage-error');
   });
 
   it('rejects an empty --out', () => {

@@ -56,10 +56,38 @@ npx repo-tokenmap [path] [options]
 | `-o, --out <file>` | Write the HTML treemap to this file. Default: `<temp folder>/repo-tokenmap/<folder>.tokenmap.html`, so nothing is added to your repo. |
 | `--no-open` | Do not open the treemap in the browser. |
 | `--open` | Open it even when output is piped or `CI` is set (by default it opens only in an interactive terminal). |
+| `--json <file>` | Also write the same data as JSON. `--json -` prints only the JSON to standard output: no summary, no browser, no HTML unless `--out` is given. |
 | `-h, --help` | Show help. |
 | `-v, --version` | Show the version. |
 
 Requires Node.js 22 or later. Output has no colours when `NO_COLOR` is set or when it is piped. Exit codes: `0` success, `1` runtime error, `2` bad usage.
+
+## JSON output
+
+For scripts and agent skills, `--json` writes the same numbers as the treemap with readable keys:
+
+```bash
+npx repo-tokenmap . --json - > tokens.json
+```
+
+```jsonc
+{
+  "schemaVersion": 1,          // bumped on any breaking change
+  "tool": "repo-tokenmap",
+  "version": "0.9.0",
+  "estimated": true,           // always: see "How tokens are counted"
+  "tokenizer": "o200k_base (via gpt-tokenizer)",
+  "generatedAt": "2026-12-17T17:02:12.749Z",
+  "root": "/home/me/my-app",
+  "totals": { "tokens": 64892, "bytes": 198473, "files": 46, "skippedFiles": 1 },
+  "contextWindows": [{ "label": "200K", "tokens": 200000, "share": 0.3245 }],
+  "folders": [{ "name": "src", "tokens": 9120, "files": 14, "share": 0.1405 }],
+  "files": [{ "path": "package-lock.json", "tokens": 36210, "bytes": 93220, "share": 0.558 }],
+  "skipped": [{ "path": "docs/treemap.jpg", "bytes": 56187, "reason": "binary" }]
+}
+```
+
+`files` lists every counted file, heaviest first; `share` is a fraction of the total (0 to 1), or of the window for `contextWindows`. Skip reasons: `binary`, `too-large`, `symlink`, `unreadable`.
 
 ## What is scanned
 

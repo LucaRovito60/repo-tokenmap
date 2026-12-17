@@ -57,6 +57,24 @@ describe('repo-tokenmap CLI', () => {
     expect(html).not.toMatch(/<script[^>]+src=/);
   });
 
+  it('prints only JSON with --json -', () => {
+    const { code, stdout, stderr } = run([repo, '--json', '-']);
+    expect(stderr).toBe('');
+    expect(code).toBe(0);
+    const report = JSON.parse(stdout) as { schemaVersion: number; estimated: boolean; totals: { files: number }; files: { path: string }[] };
+    expect(report).toMatchObject({ schemaVersion: 1, estimated: true, totals: { files: 19 } });
+    expect(report.files.map((f) => f.path)).toContain('src/index.ts');
+  });
+
+  it('writes JSON next to the summary with --json <file>', async () => {
+    const json = join(work, 'report.json');
+    const { code, stdout } = run([repo, '--json', json, '--out', join(work, 'r2.html')]);
+    expect(code).toBe(0);
+    expect(stdout).toContain('Top 10 files');
+    expect(stdout).toContain(`JSON:    ${json}`);
+    expect(JSON.parse(await readFile(json, 'utf8'))).toMatchObject({ totals: { files: 19 } });
+  });
+
   it('prints the version and help', async () => {
     const pkg = JSON.parse(await readFile('package.json', 'utf8')) as { version: string };
     expect(run(['--version'])).toMatchObject({ code: 0, stdout: `${pkg.version}\n` });

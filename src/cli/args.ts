@@ -6,6 +6,8 @@ export interface RunOptions {
   readonly out: string | undefined;
   /** true/false = forced by a flag; undefined = decide from the terminal. */
   readonly open: boolean | undefined;
+  /** Where to write the JSON report; `-` = stdout; undefined = no JSON. */
+  readonly json: string | undefined;
 }
 
 export type Command =
@@ -28,6 +30,7 @@ export function parseCommand(argv: readonly string[]): Command {
         version: { type: 'boolean', short: 'v' },
         out: { type: 'string', short: 'o' },
         open: { type: 'boolean' },
+        json: { type: 'string' },
       },
     });
   } catch (error) {
@@ -42,5 +45,8 @@ export function parseCommand(argv: readonly string[]): Command {
   if (values.out !== undefined && values.out.trim() === '') {
     return { kind: 'usage-error', message: '--out needs a file path' };
   }
-  return { kind: 'run', path: positionals[0] ?? '.', out: values.out, open: values.open };
+  if (values.json !== undefined && values.json.trim() === '') {
+    return { kind: 'usage-error', message: '--json needs a file path, or - for standard output' };
+  }
+  return { kind: 'run', path: positionals[0] ?? '.', out: values.out, open: values.open, json: values.json };
 }
