@@ -10,3 +10,13 @@ export const TOKENIZER_LABEL = 'o200k_base (via gpt-tokenizer)';
  * users want to see) while protecting against multi-hundred-MB data dumps.
  */
 export const DEFAULT_MAX_FILE_BYTES = 5 * 1024 * 1024;
+
+/**
+ * Context-window sizes the summary compares the total against. Plain sizes,
+ * not model names: models change faster than these round numbers.
+ */
+export const CONTEXT_WINDOWS: readonly { readonly label: string; readonly tokens: number }[] = [
+  { label: '128K', tokens: 128_000 },
+  { label: '200K', tokens: 200_000 },
+  { label: '1M', tokens: 1_000_000 },
+];
