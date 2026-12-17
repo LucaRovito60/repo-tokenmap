@@ -80,7 +80,8 @@ svg { display: block; width: 100%; height: 100%; }
 svg text { pointer-events: none; font-size: 11px; fill: #0d1117; }
 svg .folder > rect.box { fill: var(--panel); stroke: var(--line); }
 svg .folder > text { fill: var(--text); font-weight: 600; white-space: pre; }
-svg .folder { cursor: zoom-in; }
+svg .folder > rect.block { fill: #21262d; }
+svg .folder, svg .file { cursor: zoom-in; }
 svg .file > rect { stroke: var(--bg); stroke-width: 1; }
 svg .file:hover > rect, svg .folder > rect.box:hover { filter: brightness(1.25); }
 #tip { position: fixed; z-index: 2; pointer-events: none; background: var(--panel); border: 1px solid var(--line);

@@ -2,7 +2,7 @@
 
 > See where your repo's tokens go. One command, 100% local, an interactive treemap in your browser.
 
-![Treemap of the TypeScript npm package, zoomed into dist/api, with a tooltip on one file](docs/treemap.jpg)
+![Treemap of the React repository: about 10.6M estimated tokens in 7,303 files, with yarn.lock files and test folders standing out](docs/treemap.jpg)
 
 ```bash
 npx repo-tokenmap .
@@ -15,7 +15,7 @@ AI coding agents work inside a limited context window. A few oversized files (lo
 ## What you get
 
 - **Terminal summary**: estimated total tokens, share of a 128K, 200K and 1M context window, the 10 heaviest files and a breakdown by top-level folder.
-- **Interactive treemap**: one self-contained HTML file in dark mode. Click a folder to zoom in, use the breadcrumbs or Esc to go back, hover for details. Files are coloured by extension. It works offline.
+- **Interactive treemap**: one self-contained HTML file in dark mode. Folders open as deep as space allows. Click a folder or file to zoom in, use the breadcrumbs or Esc to go back, hover for details. Files are coloured by extension. It works offline.
 - **Private by design**: nothing leaves your machine. No telemetry, no update checks, no network calls. The report page even blocks network requests with a Content-Security-Policy.
 
 ```
@@ -91,7 +91,8 @@ npx repo-tokenmap . --json - > tokens.json
 
 ## What is scanned
 
-- Every file git would show you: `.gitignore` files are respected at every level, including `!` negations. Ignored folders such as `node_modules/` are never entered. A test checks the result against `git ls-files` on fixtures and on this repository.
+- Every file git would show you: `.gitignore` files are respected at every level, including `!` negations. Ignored folders such as `node_modules/` are never entered. A test checks the result against `git ls-files` on fixtures and on this repository, and it was checked by hand on Express, Vite, React, Django and mdBook (about 17,000 files).
+- One difference from `git ls-files`: a file that is committed even though a `.gitignore` rule matches it is skipped, because repo-tokenmap reads the ignore rules, not the git index. On the five repositories above that affected 5 files out of about 17,000.
 - Only `.gitignore` files inside the scanned folder count. Your global git excludes and `.git/info/exclude` are not read.
 - The folder does not need to be a git repository.
 - **Skipped and listed separately**: binary files (a NUL byte in the first 8000 bytes, the same test git uses), files over 5 MiB, and symlinks (never followed).
