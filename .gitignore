@@ -1,0 +1,35 @@
+# Private notes and Claude Project instructions (Italian) - NEVER commit
+_claude/
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.tsbuildinfo
+*.tgz
+
+# Test output
+coverage/
+
+# Reports generated while testing the tool on itself
+tokenmap-report.html
+*.tokenmap.html
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Logs
+npm-debug.log*
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
