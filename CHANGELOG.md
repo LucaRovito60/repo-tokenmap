@@ -4,6 +4,8 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-18
+
 ### Changed
 
 - The treemap opens folders as deep as space allows instead of stopping at three levels, and clicking a file zooms into its folder.
@@ -25,5 +27,6 @@ First public preview.
 - Self-contained dark-mode HTML treemap, zoomable, offline, opened in the default browser.
 - `--out`, `--open`, `--no-open` and `--json <file|->`.
 
-[Unreleased]: https://github.com/LucaRovito60/repo-tokenmap/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/LucaRovito60/repo-tokenmap/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/LucaRovito60/repo-tokenmap/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/LucaRovito60/repo-tokenmap/releases/tag/v0.9.0

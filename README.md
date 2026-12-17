@@ -78,7 +78,7 @@ npx repo-tokenmap . --json - > tokens.json
 {
   "schemaVersion": 1,          // bumped on any breaking change
   "tool": "repo-tokenmap",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "estimated": true,           // always: see "How tokens are counted"
   "tokenizer": "o200k_base (via gpt-tokenizer)",
   "generatedAt": "2026-12-17T17:02:12.749Z",
