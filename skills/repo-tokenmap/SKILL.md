@@ -26,6 +26,7 @@ npx -y repo-tokenmap@latest . --json -
 - `--json -` prints only JSON to standard output: no summary, no browser, no HTML.
 - The scan itself is 100% local. `npx` only downloads the package from npm the first time. If the user has it installed, `repo-tokenmap . --json -` avoids that.
 - It respects `.gitignore` (nested ones included) and skips binary files, files over 5 MiB and symlinks.
+- If `npx` fails with "No matching version found … with a date before", the project's `.npmrc` sets `min-release-age` and the latest release is newer than that. Run the command from another folder and pass the repo path: `npx -y repo-tokenmap@latest /path/to/repo --json -`.
 - On a large repository the output lists every file. Read it with a JSON tool (for example `jq`) or parse it instead of printing it whole into the conversation.
 
 Useful one-liners:
