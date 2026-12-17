@@ -1,48 +1,58 @@
 import { stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { TOOL_NAME } from '../constants.js';
-import { scan, type SkipReason } from '../scanner/index.js';
+import { TOOL_NAME, VERSION } from '../constants.js';
+import { analyze } from '../report/analyze.js';
+import { parseCommand } from './args.js';
+import { renderSummary, shouldUseColor } from './summary.js';
 
-// Temporary entry point (M1): lists what the scanner found. The real
-// argument parsing and summary arrive in M3.
-const args = process.argv.slice(2);
+const HELP = `Usage: ${TOOL_NAME} [path] [options]
 
-if (args.includes('--help') || args.includes('-h')) {
-  console.log(`Usage: ${TOOL_NAME} [path]\n\nScans path (default: current directory), respecting .gitignore.`);
-  process.exit(0);
-}
+See where a repository's tokens go. Scans path (default: the current
+directory), respecting .gitignore, and prints an estimated token summary.
+Nothing leaves your machine.
 
-if (args.length > 1) {
-  console.error(`${TOOL_NAME}: expected at most one path, got ${args.length}`);
-  process.exit(2);
-}
+Options:
+  -h, --help     Show this help
+  -v, --version  Show the version
+`;
 
-const root = resolve(args[0] ?? '.');
-
-try {
-  if (!(await stat(root)).isDirectory()) throw new Error('not a directory');
-} catch {
-  console.error(`${TOOL_NAME}: cannot scan ${root}: not a readable directory`);
-  process.exit(2);
-}
-
-let textFiles = 0;
-let textBytes = 0;
-const skipped: Record<SkipReason, number> = { binary: 0, 'too-large': 0, symlink: 0, unreadable: 0 };
-
-for await (const file of scan(root)) {
-  if (file.kind === 'text') {
-    textFiles++;
-    textBytes += file.bytes;
-  } else {
-    skipped[file.reason]++;
+// Exit codes: 0 success, 1 runtime error, 2 bad usage.
+async function main(): Promise<number> {
+  const command = parseCommand(process.argv.slice(2));
+  switch (command.kind) {
+    case 'help':
+      process.stdout.write(HELP);
+      return 0;
+    case 'version':
+      process.stdout.write(`${VERSION}\n`);
+      return 0;
+    case 'usage-error':
+      process.stderr.write(`${TOOL_NAME}: ${command.message}\nRun "${TOOL_NAME} --help" for usage.\n`);
+      return 2;
+    case 'run':
+      break;
   }
+
+  const root = resolve(command.path);
+  try {
+    if (!(await stat(root)).isDirectory()) throw new Error();
+  } catch {
+    process.stderr.write(`${TOOL_NAME}: ${root} is not a readable directory\n`);
+    return 2;
+  }
+
+  const analysis = await analyze(root);
+  const color = shouldUseColor(process.env, process.stdout.isTTY === true);
+  process.stdout.write(renderSummary(analysis, { color, version: VERSION }));
+  return 0;
 }
 
-const skippedParts = Object.entries(skipped)
-  .filter(([, n]) => n > 0)
-  .map(([reason, n]) => `${n} ${reason}`);
-
-console.log(`${TOOL_NAME}: scanned ${root}`);
-console.log(`  text files: ${textFiles} (${(textBytes / 1024).toFixed(1)} KiB)`);
-console.log(`  skipped:    ${skippedParts.length > 0 ? skippedParts.join(', ') : 'none'}`);
+main().then(
+  (code) => {
+    process.exitCode = code;
+  },
+  (error: unknown) => {
+    process.stderr.write(`${TOOL_NAME}: ${error instanceof Error ? error.message : String(error)}\n`);
+    process.exitCode = 1;
+  },
+);
