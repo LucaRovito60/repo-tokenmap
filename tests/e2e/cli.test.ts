@@ -1,0 +1,79 @@
+import { spawnSync } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { build } from 'tsup';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import config from '../../tsup.config.js';
+import { basicRepo, materialize } from '../fixtures/repos.js';
+
+// Builds the real CLI bundle into a temp folder and runs it as a user would.
+let work: string;
+let cli: string;
+let repo: string;
+
+beforeAll(async () => {
+  // Inside node_modules so the bundle finds its runtime dependencies,
+  // exactly as an installed package would.
+  await mkdir(join('node_modules', '.cache'), { recursive: true });
+  work = await mkdtemp(join('node_modules', '.cache', 'repo-tokenmap-e2e-'));
+  work = resolve(work);
+  const options = Array.isArray(config) ? config[0] : config;
+  if (typeof options === 'function') throw new Error('unexpected tsup config shape');
+  await build({ ...options, outDir: join(work, 'dist'), silent: true, sourcemap: false });
+  cli = join(work, 'dist', 'cli.js');
+  repo = await materialize(basicRepo);
+}, 60_000);
+
+afterAll(async () => {
+  await rm(work, { recursive: true, force: true });
+  await rm(repo, { recursive: true, force: true });
+});
+
+function run(args: string[], env: NodeJS.ProcessEnv = {}) {
+  const result = spawnSync(process.execPath, [cli, ...args], {
+    encoding: 'utf8',
+    env: { ...process.env, NO_COLOR: '1', CI: 'true', ...env },
+  });
+  return { code: result.status, stdout: result.stdout, stderr: result.stderr };
+}
+
+describe('repo-tokenmap CLI', () => {
+  it('prints the summary and writes the report', async () => {
+    const out = join(work, 'report.html');
+    const { code, stdout, stderr } = run([repo, '--out', out]);
+    expect(stderr).toBe('');
+    expect(code).toBe(0);
+    expect(stdout).toMatch(/~\d[\d.]*K? tokens \(estimated\) in 19 files/);
+    expect(stdout).toContain('Share of a context window');
+    expect(stdout).toContain('Top 10 files');
+    expect(stdout).toContain('By folder');
+    expect(stdout).toContain('Skipped 1 file: 1 binary.');
+    expect(stdout).toContain(`Treemap: ${out}`);
+    expect(stdout).not.toContain('\u001b['); // NO_COLOR is respected
+
+    const html = await readFile(out, 'utf8');
+    expect(html.startsWith('<!DOCTYPE html>')).toBe(true);
+    expect(html).toContain('Treemap of estimated tokens');
+    expect(html).not.toMatch(/<script[^>]+src=/);
+  });
+
+  it('prints the version and help', async () => {
+    const pkg = JSON.parse(await readFile('package.json', 'utf8')) as { version: string };
+    expect(run(['--version'])).toMatchObject({ code: 0, stdout: `${pkg.version}\n` });
+    expect(run(['--help']).stdout).toContain('Usage: repo-tokenmap [path] [options]');
+  });
+
+  it('exits with 2 on bad usage', () => {
+    const unknown = run(['--nope']);
+    expect(unknown.code).toBe(2);
+    expect(unknown.stderr).toContain('--help');
+    expect(run(['a', 'b']).code).toBe(2);
+    expect(run([join(repo, 'does-not-exist')]).code).toBe(2);
+  });
+
+  it('exits with 1 when the report cannot be written', () => {
+    const { code, stderr } = run([repo, '--out', join(repo, 'README.md', 'x.html')]);
+    expect(code).toBe(1);
+    expect(stderr).toContain('could not write the treemap');
+  });
+});
