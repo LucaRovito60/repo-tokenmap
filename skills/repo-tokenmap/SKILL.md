@@ -5,7 +5,7 @@ description: Measure where the tokens of a repository are, with estimated counts
 
 # repo-tokenmap
 
-Runs the `repo-tokenmap` CLI in JSON mode and turns the result into a short, honest answer about where the tokens are.
+Runs the `repo-tokenmap` CLI (0.9.0 or later, which has `--json`) and turns its JSON into a short, honest answer about where the tokens are.
 
 ## When to use
 
@@ -13,7 +13,7 @@ Runs the `repo-tokenmap` CLI in JSON mode and turns the result into a short, hon
 - "What are the heaviest files / folders?", "Why does the agent run out of context?"
 - Before exploring a large repository you have not seen, to know which files are expensive to read.
 
-Do not use it to count the tokens of a single message or prompt.
+Do not use it to count the tokens of a single message or prompt, or of a folder outside the project the user is working on.
 
 ## How to run it
 
@@ -52,6 +52,10 @@ Check `schemaVersion` first; if it is not `1`, say the format changed and read t
 | `folders[]` | Top-level folders, heaviest first; root files grouped as `(root files)`. `share` is a fraction of the total. |
 | `files[]` | Every counted file, heaviest first: `path`, `tokens`, `bytes`, `share`. |
 | `skipped[]` | `path`, `bytes`, `reason`: `binary`, `too-large`, `symlink`, `unreadable`. |
+
+## Install
+
+Copy this folder to `~/.claude/skills/repo-tokenmap/` (personal) or `.claude/skills/repo-tokenmap/` in a project.
 
 ## How to report
 
