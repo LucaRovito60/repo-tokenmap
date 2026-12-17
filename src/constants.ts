@@ -25,3 +25,11 @@ export const CONTEXT_WINDOWS: readonly { readonly label: string; readonly tokens
   { label: '200K', tokens: 200_000 },
   { label: '1M', tokens: 1_000_000 },
 ];
+
+/**
+ * A file is flagged as large when it alone takes this many estimated
+ * tokens: 10% of a 200K window. An agent that opens it spends a tenth of
+ * its context on one file.
+ */
+export const LARGE_FILE_TOKENS = 20_000;
+export const LARGE_FILE_NOTE = '10% of a 200K window';

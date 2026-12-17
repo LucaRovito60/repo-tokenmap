@@ -25,6 +25,9 @@ Options:
       --json <file> Also write the data as JSON. With --json -, print only
                     the JSON to standard output (no summary, no browser,
                     no HTML unless --out is given)
+  -x, --exclude <pattern>
+                    Leave out matching files, in .gitignore syntax, on top
+                    of .gitignore. Repeatable: -x "tests/" -x "*.md"
   -h, --help        Show this help
   -v, --version     Show the version
 `;
@@ -54,7 +57,7 @@ async function main(): Promise<number> {
     return 2;
   }
 
-  const analysis = await analyze(root);
+  const analysis = await analyze(root, { exclude: command.exclude });
   const meta = {
     tool: TOOL_NAME,
     version: VERSION,

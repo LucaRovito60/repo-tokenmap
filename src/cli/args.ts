@@ -8,6 +8,8 @@ export interface RunOptions {
   readonly open: boolean | undefined;
   /** Where to write the JSON report; `-` = stdout; undefined = no JSON. */
   readonly json: string | undefined;
+  /** Extra patterns to leave out, in .gitignore syntax. */
+  readonly exclude: readonly string[];
 }
 
 export type Command =
@@ -31,6 +33,7 @@ export function parseCommand(argv: readonly string[]): Command {
         out: { type: 'string', short: 'o' },
         open: { type: 'boolean' },
         json: { type: 'string' },
+        exclude: { type: 'string', short: 'x', multiple: true },
       },
     });
   } catch (error) {
@@ -48,5 +51,9 @@ export function parseCommand(argv: readonly string[]): Command {
   if (values.json !== undefined && values.json.trim() === '') {
     return { kind: 'usage-error', message: '--json needs a file path, or - for standard output' };
   }
-  return { kind: 'run', path: positionals[0] ?? '.', out: values.out, open: values.open, json: values.json };
+  const exclude = values.exclude ?? [];
+  if (exclude.some((pattern) => pattern.trim() === '')) {
+    return { kind: 'usage-error', message: '--exclude needs a pattern, such as "tests/" or "*.md"' };
+  }
+  return { kind: 'run', path: positionals[0] ?? '.', out: values.out, open: values.open, json: values.json, exclude };
 }

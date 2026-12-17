@@ -66,6 +66,15 @@ describe('repo-tokenmap CLI', () => {
     expect(report.files.map((f) => f.path)).toContain('src/index.ts');
   });
 
+  it('leaves out files matching --exclude', () => {
+    const { code, stdout } = run([repo, '--json', '-', '--exclude', 'src/', '-x', '*.md']);
+    expect(code).toBe(0);
+    const report = JSON.parse(stdout) as { excluded: string[]; files: { path: string }[] };
+    expect(report.excluded).toEqual(['src/', '*.md']);
+    expect(report.files.length).toBeGreaterThan(0);
+    expect(report.files.filter((f) => f.path.startsWith('src/') || f.path.endsWith('.md'))).toEqual([]);
+  });
+
   it('writes JSON next to the summary with --json <file>', async () => {
     const json = join(work, 'report.json');
     const { code, stdout } = run([repo, '--json', json, '--out', join(work, 'r2.html')]);

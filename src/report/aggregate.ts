@@ -1,4 +1,5 @@
 import type { SkipReason } from '../scanner/index.js';
+import type { NoiseKind } from './insights.js';
 
 /** A counted text file. Content is not kept: only the numbers. */
 export interface FileStat {
@@ -7,6 +8,8 @@ export interface FileStat {
   readonly bytes: number;
   /** Estimated tokens (see src/tokenizer). */
   readonly tokens: number;
+  /** Set on lockfiles, snapshots, generated and minified files, SVG images. */
+  readonly noise?: NoiseKind;
 }
 
 export interface SkippedFile {
@@ -24,6 +27,8 @@ export interface TreeNode {
   readonly bytes: number;
   /** Number of counted files at or below this node (1 for a file). */
   readonly files: number;
+  /** Files only: see `FileStat.noise`. */
+  readonly noise?: NoiseKind;
   readonly children?: readonly TreeNode[];
 }
 
@@ -69,7 +74,14 @@ export function buildTree(files: readonly FileStat[], rootName = '.'): TreeNode 
       dir = child;
       addTo(dir, file);
     }
-    dir.leaves.push({ name: fileName, path: file.path, tokens: file.tokens, bytes: file.bytes, files: 1 });
+    dir.leaves.push({
+      name: fileName,
+      path: file.path,
+      tokens: file.tokens,
+      bytes: file.bytes,
+      files: 1,
+      ...(file.noise === undefined ? {} : { noise: file.noise }),
+    });
   }
   return freeze(root);
 }

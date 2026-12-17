@@ -5,7 +5,7 @@ import { JSON_SCHEMA_VERSION, toJsonReport } from '../../src/report/json.js';
 
 const files = [
   { path: 'src/a.ts', bytes: 100, tokens: 30 },
-  { path: 'package-lock.json', bytes: 900, tokens: 60 },
+  { path: 'package-lock.json', bytes: 900, tokens: 60, noise: 'lockfile' as const },
   { path: 'README.md', bytes: 40, tokens: 10 },
 ];
 const analysis: Analysis = {
@@ -18,6 +18,7 @@ const analysis: Analysis = {
     { path: 'a.bin', bytes: 7, reason: 'binary' },
   ],
   tree: buildTree(files, 'repo'),
+  excluded: [],
 };
 const meta = {
   tool: 'repo-tokenmap',
@@ -44,7 +45,7 @@ describe('toJsonReport', () => {
 
   it('lists every file heaviest first with its share', () => {
     expect(report.files).toEqual([
-      { path: 'package-lock.json', tokens: 60, bytes: 900, share: 0.6 },
+      { path: 'package-lock.json', tokens: 60, bytes: 900, share: 0.6, noise: 'lockfile' },
       { path: 'src/a.ts', tokens: 30, bytes: 100, share: 0.3 },
       { path: 'README.md', tokens: 10, bytes: 40, share: 0.1 },
     ]);
@@ -57,6 +58,15 @@ describe('toJsonReport', () => {
     ]);
     expect(report.contextWindows).toEqual([{ label: '200K', tokens: 200_000, share: 0.0005 }]);
     expect(report.skipped.map((s) => s.path)).toEqual(['a.bin', 'z.png']);
+  });
+
+  it('reports large files, noise and --exclude patterns', () => {
+    expect(report.excluded).toEqual([]);
+    expect(report.insights).toEqual({
+      largeFiles: { thresholdTokens: 20_000, count: 0, tokens: 0, share: 0 },
+      noise: { tokens: 60, files: 1, share: 0.6, kinds: [{ kind: 'lockfile', tokens: 60, files: 1, share: 0.6 }] },
+    });
+    expect(toJsonReport({ ...analysis, excluded: ['docs/'] }, meta).excluded).toEqual(['docs/']);
   });
 
   it('survives a JSON round trip unchanged', () => {
