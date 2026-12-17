@@ -8,6 +8,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 - The treemap opens folders as deep as space allows instead of stopping at three levels, and clicking a file zooms into its folder.
 - Extension colours are easier to tell apart.
+- Redesigned report: large token total, context-window cards, side panels for the heaviest files and file types, smoother gradients and transitions. Still one offline file.
 
 ### Added
 
