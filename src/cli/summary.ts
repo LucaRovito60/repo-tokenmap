@@ -1,6 +1,7 @@
-import { CONTEXT_WINDOWS, TOKENIZER_LABEL, TOOL_NAME } from '../constants.js';
+import { CONTEXT_WINDOWS, LARGE_FILE_NOTE, TOKENIZER_LABEL, TOOL_NAME } from '../constants.js';
 import { topFiles, topLevelBreakdown, windowShare } from '../report/aggregate.js';
 import type { Analysis } from '../report/analyze.js';
+import { findInsights, joinLabels, NOISE_LABELS, type NoiseKind } from '../report/insights.js';
 import type { SkipReason } from '../scanner/index.js';
 import { bar, formatBytes, formatShare, formatTokens, truncateMiddle } from './format.js';
 
@@ -19,6 +20,15 @@ const SKIP_LABELS: Record<SkipReason, string> = {
   unreadable: 'unreadable',
 };
 
+/** Singular tags for the file table. */
+const NOISE_TAGS: Record<NoiseKind, string> = {
+  lockfile: 'lockfile',
+  snapshot: 'snapshot',
+  minified: 'minified',
+  generated: 'generated',
+  svg: 'svg',
+};
+
 /** The terminal summary as a string. Pure: no I/O, no clock. */
 export function renderSummary(analysis: Analysis, options: RenderOptions): string {
   const s = styles(options.color);
@@ -28,7 +38,9 @@ export function renderSummary(analysis: Analysis, options: RenderOptions): strin
   const fileCount = analysis.files.length;
 
   const title = options.version === undefined ? TOOL_NAME : `${TOOL_NAME} ${options.version}`;
-  lines.push(`${s.bold(title)} ${s.dim('·')} ${analysis.root}`, '');
+  lines.push(`${s.bold(title)} ${s.dim('·')} ${analysis.root}`);
+  if (analysis.excluded.length > 0) lines.push(`${s.dim(`Excluded: ${analysis.excluded.join(', ')}`)}`);
+  lines.push('');
   lines.push(
     `  ${s.bold(formatTokens(total))} tokens ${s.dim('(estimated)')} in ${fileCount} ${plural(fileCount, 'file')} ${s.dim('·')} ${formatBytes(analysis.totalBytes)}`,
     '',
@@ -48,8 +60,9 @@ export function renderSummary(analysis: Analysis, options: RenderOptions): strin
     const top = topFiles(analysis.files, 10);
     lines.push(`  ${s.bold(`Top ${top.length} ${plural(top.length, 'file')}`.padEnd(pathWidth))}  ${'Tokens'.padStart(8)}  ${'Share'.padStart(5)}`);
     for (const f of top) {
+      const tag = f.noise === undefined ? '' : `  ${s.dim(NOISE_TAGS[f.noise])}`;
       lines.push(
-        `  ${truncateMiddle(f.path, pathWidth).padEnd(pathWidth)}  ${formatTokens(f.tokens).padStart(8)}  ${formatShare(share(f.tokens, total)).padStart(5)}`,
+        `  ${truncateMiddle(f.path, pathWidth).padEnd(pathWidth)}  ${formatTokens(f.tokens).padStart(8)}  ${formatShare(share(f.tokens, total)).padStart(5)}${tag}`,
       );
     }
     lines.push('');
@@ -62,6 +75,26 @@ export function renderSummary(analysis: Analysis, options: RenderOptions): strin
       );
     }
     lines.push('');
+
+    const insights = findInsights(analysis.files);
+    const notes: string[] = [];
+    if (insights.large.files.length > 0) {
+      const n = insights.large.files.length;
+      notes.push(
+        `${s.yellow('!')} ${n} ${plural(n, 'file')} over ${formatTokens(insights.large.thresholdTokens)} tokens${n === 1 ? '' : ' each'} ${s.dim(`(${LARGE_FILE_NOTE})`)}: ${formatTokens(insights.large.tokens)}, ${formatShare(share(insights.large.tokens, total))} of the total`,
+      );
+    }
+    if (insights.noise.tokens > 0) {
+      const kinds = joinLabels(insights.noise.kinds.map((k) => NOISE_LABELS[k.kind]));
+      notes.push(
+        `${s.yellow('!')} ${formatTokens(insights.noise.tokens)} tokens ${s.dim(`(${formatShare(share(insights.noise.tokens, total))})`)} in ${kinds}: ${s.bold(formatTokens(total - insights.noise.tokens))} without them`,
+      );
+    }
+    if (notes.length > 0) {
+      lines.push(`  ${s.bold('Worth a look')}`);
+      for (const note of notes) lines.push(`  ${note}`);
+      lines.push('');
+    }
   }
 
   if (analysis.skipped.length > 0) {
@@ -85,7 +118,7 @@ function plural(n: number, word: string): string {
 function styles(color: boolean) {
   const wrap = (open: number, close: number) => (text: string) =>
     color ? `\u001b[${open}m${text}\u001b[${close}m` : text;
-  return { bold: wrap(1, 22), dim: wrap(2, 22), cyan: wrap(36, 39), red: wrap(31, 39) };
+  return { bold: wrap(1, 22), dim: wrap(2, 22), cyan: wrap(36, 39), red: wrap(31, 39), yellow: wrap(33, 39) };
 }
 
 /**

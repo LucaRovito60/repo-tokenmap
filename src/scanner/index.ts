@@ -28,6 +28,11 @@ export type ScannedFile =
 export interface ScanOptions {
   /** Files larger than this are reported as `too-large` and not read. */
   readonly maxFileBytes?: number;
+  /**
+   * Extra patterns to leave out, in .gitignore syntax, anchored at the
+   * scan root. They win over any `.gitignore` re-include.
+   */
+  readonly exclude?: readonly string[];
 }
 
 /**
@@ -45,14 +50,21 @@ export interface ScanOptions {
  */
 export async function* scan(root: string, options: ScanOptions = {}): AsyncGenerator<ScannedFile> {
   const maxFileBytes = options.maxFileBytes ?? DEFAULT_MAX_FILE_BYTES;
-  yield* walkDirectory(root, '', [], maxFileBytes);
+  const exclude = options.exclude?.length ? [createLayer('', options.exclude.join('\n'))] : [];
+  yield* walkDirectory(root, '', [], { maxFileBytes, exclude });
+}
+
+interface WalkContext {
+  readonly maxFileBytes: number;
+  /** Empty, or the single layer built from `ScanOptions.exclude`. */
+  readonly exclude: readonly IgnoreLayer[];
 }
 
 async function* walkDirectory(
   absDir: string,
   relDir: string,
   parentLayers: readonly IgnoreLayer[],
-  maxFileBytes: number,
+  context: WalkContext,
 ): AsyncGenerator<ScannedFile> {
   let entries: Dirent[];
   try {
@@ -70,12 +82,12 @@ async function* walkDirectory(
     const absPath = join(absDir, entry.name);
 
     if (entry.isDirectory()) {
-      if (!isIgnored(layers, relPath, true)) {
-        yield* walkDirectory(absPath, relPath, layers, maxFileBytes);
+      if (!isIgnored(context.exclude, relPath, true) && !isIgnored(layers, relPath, true)) {
+        yield* walkDirectory(absPath, relPath, layers, context);
       }
     } else if (entry.isFile() || entry.isSymbolicLink()) {
-      if (!isIgnored(layers, relPath, false)) {
-        yield await inspectFile(absPath, relPath, entry.isSymbolicLink(), maxFileBytes);
+      if (!isIgnored(context.exclude, relPath, false) && !isIgnored(layers, relPath, false)) {
+        yield await inspectFile(absPath, relPath, entry.isSymbolicLink(), context.maxFileBytes);
       }
     }
     // Sockets, FIFOs and devices are not something git tracks.

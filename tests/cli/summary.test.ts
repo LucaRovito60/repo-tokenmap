@@ -11,12 +11,13 @@ function analysisOf(files: FileStat[], skipped: Analysis['skipped'] = []): Analy
     files,
     skipped,
     tree: buildTree(files, 'repo'),
+    excluded: [],
   };
 }
 
 const sample = analysisOf(
   [
-    { path: 'package-lock.json', bytes: 300_000, tokens: 150_000 },
+    { path: 'package-lock.json', bytes: 300_000, tokens: 150_000, noise: 'lockfile' },
     { path: 'src/index.ts', bytes: 4_000, tokens: 1_200 },
     { path: 'src/lib/util.ts', bytes: 2_000, tokens: 600 },
     { path: 'README.md', bytes: 1_000, tokens: 300 },
@@ -40,7 +41,7 @@ describe('renderSummary', () => {
         1M    ████░░░░░░░░░░░░░░░░░░░░    15%
 
         Top 4 files                 Tokens  Share
-        package-lock.json            ~150K    99%
+        package-lock.json            ~150K    99%  lockfile
         src/index.ts                 ~1.2K     1%
         src/lib/util.ts               ~600    <1%
         README.md                     ~300    <1%
@@ -49,10 +50,24 @@ describe('renderSummary', () => {
         (root files)               ~150.3K    99%       2
         src                          ~1.8K     1%       2
 
+        Worth a look
+        ! 1 file over ~20K tokens (10% of a 200K window): ~150K, 99% of the total
+        ! ~150K tokens (99%) in lockfiles: ~2.1K without them
+
         Skipped 2 files: 1 binary, 1 too large.
         Estimates from the o200k_base (via gpt-tokenizer) tokenizer. Other models count differently.
       "
     `);
+  });
+
+  it('lists --exclude patterns under the title', () => {
+    const out = renderSummary({ ...sample, excluded: ['tests/', '*.md'] }, { color: false });
+    expect(out.split('\n')[1]).toBe('Excluded: tests/, *.md');
+  });
+
+  it('has no "Worth a look" section when nothing stands out', () => {
+    const out = renderSummary(analysisOf([{ path: 'a.ts', bytes: 10, tokens: 5 }]), { color: false });
+    expect(out).not.toContain('Worth a look');
   });
 
   it('contains no escape codes when colour is off', () => {

@@ -86,6 +86,25 @@ describe('scan', () => {
     expect(byPath(files, 'README.md')).toMatchObject({ kind: 'text' }); // 15 bytes
   });
 
+  it('leaves out --exclude patterns, even ones a .gitignore re-includes', async () => {
+    const dir = await materialize({
+      '.gitignore': '*.log\n!keep.log\n',
+      'keep.log': 'kept\n',
+      'src/a.ts': 'a\n',
+      'src/a.test.ts': 'test\n',
+      'tests/b.ts': 'b\n',
+      'docs/tests/c.md': 'c\n',
+    });
+    tempDirs.push(dir);
+    const paths = async (exclude: string[]) => {
+      const out: string[] = [];
+      for await (const f of scan(dir, { exclude })) out.push(f.path);
+      return out;
+    };
+    expect(await paths(['/tests/', '*.test.ts'])).toEqual(['.gitignore', 'docs/tests/c.md', 'keep.log', 'src/a.ts']);
+    expect(await paths(['tests/', 'keep.log'])).toEqual(['.gitignore', 'src/a.test.ts', 'src/a.ts']);
+  });
+
   it('never enters .git', async () => {
     const dir = await fixture({ 'a.txt': 'a\n', '.git/HEAD': 'ref: refs/heads/main\n', '.git/objects/x': 'x' });
     const files = await collect(dir);

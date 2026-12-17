@@ -1,6 +1,7 @@
 import { basename, resolve } from 'node:path';
 import { scan, type ScanOptions } from '../scanner/index.js';
 import { estimateTokens } from '../tokenizer/index.js';
+import { classifyNoise } from './insights.js';
 import { buildTree, type FileStat, type SkippedFile, type TreeNode } from './aggregate.js';
 
 export interface Analysis {
@@ -13,6 +14,8 @@ export interface Analysis {
   readonly files: readonly FileStat[];
   readonly skipped: readonly SkippedFile[];
   readonly tree: TreeNode;
+  /** Patterns given with --exclude, as typed. */
+  readonly excluded: readonly string[];
 }
 
 /**
@@ -30,7 +33,8 @@ export async function analyze(root: string, options: ScanOptions = {}): Promise<
   for await (const entry of scan(absRoot, options)) {
     if (entry.kind === 'text') {
       const tokens = estimateTokens(entry.content);
-      files.push({ path: entry.path, bytes: entry.bytes, tokens });
+      const noise = classifyNoise(entry.path, entry.content);
+      files.push({ path: entry.path, bytes: entry.bytes, tokens, ...(noise === undefined ? {} : { noise }) });
       totalTokens += tokens;
       totalBytes += entry.bytes;
     } else {
@@ -39,5 +43,5 @@ export async function analyze(root: string, options: ScanOptions = {}): Promise<
   }
 
   const tree = buildTree(files, basename(absRoot) || absRoot);
-  return { root: absRoot, totalTokens, totalBytes, files, skipped, tree };
+  return { root: absRoot, totalTokens, totalBytes, files, skipped, tree, excluded: [...(options.exclude ?? [])] };
 }

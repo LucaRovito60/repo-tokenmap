@@ -20,6 +20,7 @@ describe('toReportData', () => {
           { path: 'big.csv', bytes: 9, reason: 'too-large' },
         ],
         tree: buildTree(files, 'repo'),
+        excluded: [],
       },
       { tool: 't', version: '1', tokenizer: 'tok', windows: [{ label: '200K', tokens: 200_000 }], generatedAt: '2026-12-17T00:00:00.000Z' },
     );
