@@ -3,11 +3,11 @@ import { parseCommand } from '../../src/cli/args.js';
 
 describe('parseCommand', () => {
   it('defaults to the current directory', () => {
-    expect(parseCommand([])).toEqual({ kind: 'run', path: '.' });
+    expect(parseCommand([])).toEqual({ kind: 'run', path: '.', out: undefined, open: undefined });
   });
 
   it('takes one path', () => {
-    expect(parseCommand(['../repo'])).toEqual({ kind: 'run', path: '../repo' });
+    expect(parseCommand(['../repo'])).toMatchObject({ kind: 'run', path: '../repo' });
   });
 
   it('handles --help and --version, long and short', () => {
@@ -15,6 +15,16 @@ describe('parseCommand', () => {
     expect(parseCommand(['-h'])).toEqual({ kind: 'help' });
     expect(parseCommand(['--version'])).toEqual({ kind: 'version' });
     expect(parseCommand(['-v'])).toEqual({ kind: 'version' });
+  });
+
+  it('reads --out and --open / --no-open', () => {
+    expect(parseCommand(['.', '--out', 'r.html', '--no-open'])).toEqual({ kind: 'run', path: '.', out: 'r.html', open: false });
+    expect(parseCommand(['-o', 'r.html', '--open'])).toMatchObject({ out: 'r.html', open: true });
+  });
+
+  it('rejects an empty --out', () => {
+    expect(parseCommand(['--out', ''])).toEqual({ kind: 'usage-error', message: '--out needs a file path' });
+    expect(parseCommand(['--out']).kind).toBe('usage-error');
   });
 
   it('reports unknown options and extra paths as usage errors', () => {

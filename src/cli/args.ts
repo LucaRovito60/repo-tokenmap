@@ -1,9 +1,17 @@
 import { parseArgs } from 'node:util';
 
+export interface RunOptions {
+  readonly path: string;
+  /** Where to write the HTML report; undefined = OS temp folder. */
+  readonly out: string | undefined;
+  /** true/false = forced by a flag; undefined = decide from the terminal. */
+  readonly open: boolean | undefined;
+}
+
 export type Command =
   | { readonly kind: 'help' }
   | { readonly kind: 'version' }
-  | { readonly kind: 'run'; readonly path: string }
+  | ({ readonly kind: 'run' } & RunOptions)
   | { readonly kind: 'usage-error'; readonly message: string };
 
 /** Parses argv (without `node` and the script). Never throws. */
@@ -13,19 +21,26 @@ export function parseCommand(argv: readonly string[]): Command {
     parsed = parseArgs({
       args: [...argv],
       allowPositionals: true,
+      allowNegative: true,
       strict: true,
       options: {
         help: { type: 'boolean', short: 'h' },
         version: { type: 'boolean', short: 'v' },
+        out: { type: 'string', short: 'o' },
+        open: { type: 'boolean' },
       },
     });
   } catch (error) {
     return { kind: 'usage-error', message: error instanceof Error ? error.message : String(error) };
   }
-  if (parsed.values.help) return { kind: 'help' };
-  if (parsed.values.version) return { kind: 'version' };
-  if (parsed.positionals.length > 1) {
-    return { kind: 'usage-error', message: `expected at most one path, got ${parsed.positionals.length}` };
+  const { values, positionals } = parsed;
+  if (values.help) return { kind: 'help' };
+  if (values.version) return { kind: 'version' };
+  if (positionals.length > 1) {
+    return { kind: 'usage-error', message: `expected at most one path, got ${positionals.length}` };
   }
-  return { kind: 'run', path: parsed.positionals[0] ?? '.' };
+  if (values.out !== undefined && values.out.trim() === '') {
+    return { kind: 'usage-error', message: '--out needs a file path' };
+  }
+  return { kind: 'run', path: positionals[0] ?? '.', out: values.out, open: values.open };
 }

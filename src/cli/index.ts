@@ -7,17 +7,22 @@ import { toReportData } from '../report/data.js';
 import { renderHtml } from '../report/html.js';
 import { defaultReportPath, writeReport } from '../report/output.js';
 import { parseCommand } from './args.js';
+import { openInBrowser, shouldAutoOpen } from './open.js';
 import { renderSummary, shouldUseColor } from './summary.js';
 
 const HELP = `Usage: ${TOOL_NAME} [path] [options]
 
 See where a repository's tokens go. Scans path (default: the current
-directory), respecting .gitignore, and prints an estimated token summary.
-Nothing leaves your machine.
+directory), respecting .gitignore, prints an estimated token summary and
+opens an interactive treemap in your browser. Nothing leaves your machine.
 
 Options:
-  -h, --help     Show this help
-  -v, --version  Show the version
+  -o, --out <file>  Write the HTML treemap here
+                    (default: <temp folder>/repo-tokenmap/<folder>.tokenmap.html)
+      --no-open     Do not open the treemap in the browser
+      --open        Open it even when output is piped or in CI
+  -h, --help        Show this help
+  -v, --version     Show the version
 `;
 
 // Exit codes: 0 success, 1 runtime error, 2 bad usage.
@@ -56,9 +61,20 @@ async function main(): Promise<number> {
     windows: CONTEXT_WINDOWS,
     generatedAt: new Date().toISOString(),
   });
-  const reportPath = defaultReportPath(analysis.tree.name);
-  await writeReport(reportPath, renderHtml(data, reportClient));
+  const reportPath = command.out === undefined ? defaultReportPath(analysis.tree.name) : resolve(command.out);
+  try {
+    await writeReport(reportPath, renderHtml(data, reportClient));
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    process.stderr.write(`${TOOL_NAME}: could not write the treemap to ${reportPath}: ${reason}\n`);
+    return 1;
+  }
   process.stdout.write(`\n  Treemap: ${reportPath}\n`);
+
+  const open = command.open ?? shouldAutoOpen(process.env, process.stdout.isTTY === true);
+  if (open && !(await openInBrowser(reportPath))) {
+    process.stdout.write('  Could not open a browser: open the file above by hand.\n');
+  }
   return 0;
 }
 
