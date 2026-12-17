@@ -1,5 +1,9 @@
 # repo-tokenmap
 
+[![npm](https://img.shields.io/npm/v/repo-tokenmap)](https://www.npmjs.com/package/repo-tokenmap)
+[![CI](https://github.com/LucaRovito60/repo-tokenmap/actions/workflows/ci.yml/badge.svg)](https://github.com/LucaRovito60/repo-tokenmap/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
+
 > See where your repo's tokens go. One command, 100% local, an interactive treemap in your browser.
 
 ![Treemap of the React repository: about 10.6M estimated tokens in 7,303 files, with yarn.lock files and test folders standing out](docs/treemap.jpg)
@@ -89,6 +93,10 @@ npx repo-tokenmap . --json - > tokens.json
 
 `files` lists every counted file, heaviest first; `share` is a fraction of the total (0 to 1), or of the window for `contextWindows`. Skip reasons: `binary`, `too-large`, `symlink`, `unreadable`.
 
+## Use it from Claude Code
+
+`skills/repo-tokenmap/` holds a Claude skill that runs `repo-tokenmap --json -` and reports the result with the same honesty rules as this README. Copy the folder to `~/.claude/skills/` (or `.claude/skills/` in a project) to use it.
+
 ## What is scanned
 
 - Every file git would show you: `.gitignore` files are respected at every level, including `!` negations. Ignored folders such as `node_modules/` are never entered. A test checks the result against `git ls-files` on fixtures and on this repository, and it was checked by hand on Express, Vite, React, Django and mdBook (about 17,000 files).
@@ -134,6 +142,10 @@ node dist/cli.js .
 ```
 
 The treemap's browser code (`src/report/client/`) is bundled with `d3-hierarchy` at build time and inlined in the HTML, so the published package has only two runtime dependencies: `gpt-tokenizer` and `ignore`.
+
+## Contributing
+
+Issues and small pull requests are welcome: see [CONTRIBUTING.md](./CONTRIBUTING.md) for the scope and the checks to run. Changes are listed in [CHANGELOG.md](./CHANGELOG.md).
 
 ## License
 

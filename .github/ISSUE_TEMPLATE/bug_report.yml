@@ -1,0 +1,30 @@
+name: Bug report
+description: Something is wrong, crashes or counts the wrong files
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected and what you got. Paste the terminal output if you can.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: A public repository, or a small folder structure with its .gitignore, that shows the problem.
+  - type: input
+    id: version
+    attributes:
+      label: repo-tokenmap version
+      placeholder: "output of: npx repo-tokenmap --version"
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: OS and Node.js version
+      placeholder: "macOS 15, Node 22.12"
+    validations:
+      required: true
