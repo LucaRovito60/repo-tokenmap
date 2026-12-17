@@ -8,11 +8,10 @@ import { formatBytes, formatShare as pct, formatTokens } from '../../cli/format.
 import type { ReportData, ReportNode } from '../data.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-/** Folder levels drawn below the current one. Deeper levels appear on zoom. */
-const DRAW_DEPTH = 3;
 const HEADER = 16;
-const PALETTE = ['#4cc2ff', '#f2b84b', '#a78bfa', '#4ade80', '#f472b6', '#fb923c', '#2dd4bf', '#facc15', '#93c5fd', '#e879f9'];
-const OTHER_COLOR = '#8b949e';
+// Ten hues far enough apart to tell the heaviest extensions apart on a dark background.
+const PALETTE = ['#4cc2ff', '#f2b84b', '#a78bfa', '#4ade80', '#f472b6', '#fb923c', '#2dd4bf', '#f87171', '#d9f99d', '#e2e8f0'];
+const OTHER_COLOR = '#6e7681';
 
 type Node = HierarchyRectangularNode<ReportNode>;
 
@@ -26,13 +25,16 @@ const map = must('map');
 const tip = must('tip');
 let current = root as Node;
 
-renderHeader();
-renderLegend();
-draw();
-new ResizeObserver(() => draw()).observe(map);
-window.addEventListener('keydown', (e) => {
-  if ((e.key === 'Escape' || e.key === 'Backspace') && current.parent) zoomTo(current.parent);
-});
+
+/** A folder smaller than this is drawn as one block instead of being opened. */
+const MIN_OPEN_WIDTH = 56;
+const MIN_OPEN_HEIGHT = 44;
+
+const isOpenable = (n: { x0: number; x1: number; y0: number; y1: number }) =>
+  n.x1 - n.x0 >= MIN_OPEN_WIDTH && n.y1 - n.y0 >= MIN_OPEN_HEIGHT;
+
+/** The laid-out node behind each drawn <g>, for one delegated listener. */
+let drawn = new WeakMap<Element, Node>();
 
 function draw(): void {
   const width = map.clientWidth;
@@ -45,24 +47,35 @@ function draw(): void {
   treemap<ReportNode>()
     .tile(treemapSquarify)
     .size([width, height])
-    .paddingOuter(3)
-    .paddingTop((n) => (n.depth === 0 ? 3 : n.y1 - n.y0 > HEADER * 2 ? HEADER : 3))
-    .paddingInner(2)
+    .paddingOuter(2)
+    // Room for a header only on folders big enough to be opened.
+    .paddingTop((n) => (n.depth === 0 ? 2 : isOpenable(n) ? HEADER : 2))
+    .paddingInner(1)
     .round(true)(sub);
 
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   svg.setAttribute('role', 'img');
+  drawn = new WeakMap();
 
-  for (const node of sub.descendants()) {
-    if (node.depth === 0 || node.depth > DRAW_DEPTH) continue;
+  // Pre-order walk: a folder too small to open is drawn as a block, and
+  // nothing inside it is drawn. Bigger folders open as deep as space allows.
+  const closed = new Set<Node>();
+  sub.eachBefore((node) => {
+    if (node.depth === 0) return;
+    if (node.parent && closed.has(node.parent)) {
+      closed.add(node);
+      return;
+    }
     const w = node.x1 - node.x0;
     const h = node.y1 - node.y0;
-    if (w < 1 || h < 1) continue;
+    if (w < 1 || h < 1) {
+      closed.add(node);
+      return;
+    }
     const isFolder = node.data.c !== undefined;
-    // A folder at the deepest drawn level is shown as one block.
-    const asBlock = isFolder && node.depth === DRAW_DEPTH;
-    const path = pathOf(node);
+    const asBlock = isFolder && !isOpenable(node);
+    if (asBlock) closed.add(node);
 
     const g = document.createElementNS(SVG_NS, 'g');
     g.setAttribute('class', isFolder ? 'folder' : 'file');
@@ -73,37 +86,46 @@ function draw(): void {
     rect.setAttribute('height', String(h));
     rect.setAttribute('rx', '2');
     if (isFolder) {
-      rect.setAttribute('class', 'box');
-      if (asBlock) rect.setAttribute('style', 'fill:#21262d');
+      rect.setAttribute('class', asBlock ? 'box block' : 'box');
     } else {
       rect.setAttribute('fill', colors.get(extensionOf(node.data.n)) ?? OTHER_COLOR);
     }
     g.append(rect);
 
     const label = isFolder && !asBlock ? `${node.data.n}/  ${formatTokens(node.data.t)}` : isFolder ? `${node.data.n}/` : node.data.n;
-    if (w > 40 && h > 14) g.append(text(label, node.x0 + 4, node.y0 + 12, w - 8));
-    if ((!isFolder || asBlock) && w > 50 && h > 30) {
+    if (w > 36 && h > 14) g.append(text(label, node.x0 + 4, node.y0 + 12, w - 8));
+    if ((!isFolder || asBlock) && w > 44 && h > 30) {
       g.append(text(formatTokens(node.data.t), node.x0 + 4, node.y0 + 25, w - 8, 0.75));
     }
-
-    g.addEventListener('mousemove', (e) => {
-      e.stopPropagation();
-      showTip(e, node, path);
-    });
-    g.addEventListener('mouseleave', () => (tip.hidden = true));
-    if (isFolder) {
-      g.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const target = findOriginal(path);
-        if (target) zoomTo(target);
-      });
-    }
+    drawn.set(g, node);
     svg.append(g);
-  }
+  });
 
   map.replaceChildren(svg);
   renderCrumbs();
 }
+
+/** The innermost drawn <g> under an event, and its node. */
+function nodeAt(e: Event): Node | undefined {
+  const g = e.target instanceof Element ? e.target.closest('g') : null;
+  return g ? drawn.get(g) : undefined;
+}
+
+map.addEventListener('mousemove', (e) => {
+  const node = nodeAt(e);
+  if (node) showTip(e, node, pathOf(node));
+  else tip.hidden = true;
+});
+map.addEventListener('mouseleave', () => (tip.hidden = true));
+map.addEventListener('click', (e) => {
+  const node = nodeAt(e);
+  if (!node) return;
+  // Clicking a file zooms into the folder that holds it.
+  const folder = node.data.c !== undefined ? node : node.parent;
+  if (!folder || folder.depth === 0) return;
+  const target = findOriginal(pathOf(folder));
+  if (target) zoomTo(target);
+});
 
 function zoomTo(node: Node): void {
   current = node;
@@ -278,3 +300,12 @@ function must(id: string): HTMLElement {
   if (!el) throw new Error(`missing #${id}`);
   return el;
 }
+
+// Start only after every module-level constant above is initialised.
+renderHeader();
+renderLegend();
+draw();
+new ResizeObserver(() => draw()).observe(map);
+window.addEventListener('keydown', (e) => {
+  if ((e.key === 'Escape' || e.key === 'Backspace') && current.parent) zoomTo(current.parent);
+});
