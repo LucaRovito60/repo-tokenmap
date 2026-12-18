@@ -1,5 +1,5 @@
 import type { SkipReason } from '../scanner/index.js';
-import type { NoiseKind } from './insights.js';
+import type { NoiseKind } from './noise-kinds.js';
 
 /** A counted text file. Content is not kept: only the numbers. */
 export interface FileStat {

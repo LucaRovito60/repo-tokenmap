@@ -1,22 +1,8 @@
 import { LARGE_FILE_TOKENS } from '../constants.js';
 import type { FileStat } from './aggregate.js';
+import { NOISE_KINDS, type NoiseKind } from './noise-kinds.js';
 
-/**
- * Files that weigh a lot but that a coding agent rarely needs to read.
- * The list is deliberately conservative: a file is tagged only when its
- * name or its first lines make the case clear.
- */
-export const NOISE_KINDS = ['lockfile', 'snapshot', 'minified', 'generated', 'svg'] as const;
-export type NoiseKind = (typeof NOISE_KINDS)[number];
-
-/** Plural labels for sentences: "lockfiles, snapshots and generated files". */
-export const NOISE_LABELS: Readonly<Record<NoiseKind, string>> = {
-  lockfile: 'lockfiles',
-  snapshot: 'test snapshots',
-  minified: 'minified files',
-  generated: 'generated files',
-  svg: 'SVG images',
-};
+export { joinLabels, NOISE_KINDS, NOISE_LABELS, type NoiseKind } from './noise-kinds.js';
 
 const LOCKFILES = new Set([
   'package-lock.json',
@@ -126,10 +112,4 @@ export function findInsights(files: readonly FileStat[], thresholdTokens = LARGE
     large: { thresholdTokens, files: large, tokens: large.reduce((s, f) => s + f.tokens, 0) },
     noise: { tokens: noiseTokens, files: noiseFiles, kinds },
   };
-}
-
-/** "lockfiles", "lockfiles and snapshots", "lockfiles, snapshots and generated files". */
-export function joinLabels(labels: readonly string[]): string {
-  if (labels.length <= 1) return labels.join('');
-  return `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`;
 }
