@@ -15,6 +15,7 @@ export interface RunOptions {
 export type Command =
   | { readonly kind: 'help' }
   | { readonly kind: 'version' }
+  | { readonly kind: 'install-skill' }
   | ({ readonly kind: 'run' } & RunOptions)
   | { readonly kind: 'usage-error'; readonly message: string };
 
@@ -34,6 +35,7 @@ export function parseCommand(argv: readonly string[]): Command {
         open: { type: 'boolean' },
         json: { type: 'string' },
         exclude: { type: 'string', short: 'x', multiple: true },
+        'install-skill': { type: 'boolean' },
       },
     });
   } catch (error) {
@@ -42,6 +44,7 @@ export function parseCommand(argv: readonly string[]): Command {
   const { values, positionals } = parsed;
   if (values.help) return { kind: 'help' };
   if (values.version) return { kind: 'version' };
+  if (values['install-skill']) return { kind: 'install-skill' };
   if (positionals.length > 1) {
     return { kind: 'usage-error', message: `expected at most one path, got ${positionals.length}` };
   }

@@ -30,7 +30,8 @@ What to do with the report:
 1. Look at **Worth a look** in the terminal, or at the two buttons above the treemap. They tell you how many files are large and how much of the repo is lockfiles and generated files.
 2. In the treemap, the big boxes are the expensive files. **Click a file to copy its path**, then tell your agent what to do with it: "do not read `package-lock.json`", or "only read the first 100 lines of `src/big-file.ts`".
 3. If a large file is your own code, consider splitting it. Smaller files are cheaper for an agent to read and easier for it to edit.
-4. Most agents have a way to leave paths out for good. Check your tool's documentation; repo-tokenmap measures and never changes your files.
+4. Using Claude Code? [Install the skill](#use-it-from-claude) and just ask Claude.
+5. Most agents have a way to leave paths out for good. Check your tool's documentation; repo-tokenmap measures and never changes your files.
 
 ## What you get
 
@@ -89,6 +90,7 @@ npx repo-tokenmap [path] [options]
 | `--open` | Open it even when output is piped or `CI` is set (by default it opens only in an interactive terminal). |
 | `--json <file>` | Also write the same data as JSON. `--json -` prints only the JSON to standard output: no summary, no browser, no HTML unless `--out` is given. |
 | `-x, --exclude <pattern>` | Leave out matching files, on top of `.gitignore`. Same syntax as a `.gitignore` line, relative to the scanned folder. Repeat it for more patterns. |
+| `--install-skill` | Install the Claude Code skill in `~/.claude/skills/` and exit. See [Use it from Claude](#use-it-from-claude). |
 | `-h, --help` | Show help. |
 | `-v, --version` | Show the version. |
 
@@ -156,9 +158,21 @@ Two simple rules, applied the same way in the terminal, the treemap and the JSON
 
 Noise is a hint, not a verdict: sometimes the lockfile is exactly what you are debugging. Nothing is removed from the totals unless you hide it in the treemap or exclude it yourself with `--exclude`.
 
-## Use it from Claude Code
+## Use it from Claude
 
-`skills/repo-tokenmap/` holds a Claude skill that runs `repo-tokenmap --json -` and reports the result with the same honesty rules as this README. Copy the folder to `~/.claude/skills/` (or `.claude/skills/` in a project) to use it, then ask "how heavy is this repo for an agent?".
+Not comfortable reading a treemap? Let Claude read it for you. One command installs a skill for [Claude Code](https://claude.com/claude-code) (terminal, desktop app or IDE):
+
+```bash
+npx repo-tokenmap --install-skill
+```
+
+Then open Claude Code in your project and ask, in your own words:
+
+> How heavy is this repo for an AI agent? What should you avoid reading?
+
+Claude runs repo-tokenmap, tells you the estimated total, which files are large, how much is lockfiles and generated files, and what it will skip while working. The same honesty rules as this README apply: numbers are estimates, and it will not create ignore files unless you ask.
+
+The command copies one file to `~/.claude/skills/repo-tokenmap/SKILL.md` and does nothing else; delete that folder to remove the skill. To share the skill with a team, copy [`skills/repo-tokenmap/`](./skills/repo-tokenmap) to `.claude/skills/` in the project. The skill needs a tool that can run commands on your machine, so it works in Claude Code and not in the claude.ai chat.
 
 ## What is scanned
 

@@ -1,6 +1,8 @@
 import { stat } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 import reportClient from 'virtual:report-client';
+import skillText from '../../skills/repo-tokenmap/SKILL.md';
 import { CONTEXT_WINDOWS, LARGE_FILE_TOKENS, TOKENIZER_LABEL, TOOL_NAME, VERSION } from '../constants.js';
 import { analyze } from '../report/analyze.js';
 import { toReportData } from '../report/data.js';
@@ -9,6 +11,7 @@ import { renderHtml } from '../report/html.js';
 import { defaultReportPath, writeReport } from '../report/output.js';
 import { parseCommand } from './args.js';
 import { openInBrowser, shouldAutoOpen } from './open.js';
+import { installSkill, skillTarget } from './skill.js';
 import { renderSummary, shouldUseColor } from './summary.js';
 
 const HELP = `Usage: ${TOOL_NAME} [path] [options]
@@ -28,6 +31,9 @@ Options:
   -x, --exclude <pattern>
                     Leave out matching files, in .gitignore syntax, on top
                     of .gitignore. Repeatable: -x "tests/" -x "*.md"
+      --install-skill
+                    Install the Claude Code skill in ~/.claude/skills, so
+                    you can ask Claude "how heavy is this repo?", then exit
   -h, --help        Show this help
   -v, --version     Show the version
 `;
@@ -42,6 +48,20 @@ async function main(): Promise<number> {
     case 'version':
       process.stdout.write(`${VERSION}\n`);
       return 0;
+    case 'install-skill': {
+      const target = skillTarget(process.env, homedir(), TOOL_NAME);
+      try {
+        await installSkill(target, skillText);
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        process.stderr.write(`${TOOL_NAME}: could not install the skill to ${target}: ${reason}\n`);
+        return 1;
+      }
+      process.stdout.write(
+        `Installed the Claude Code skill: ${target}\n\nOpen Claude Code in a project (restart it if it is already open) and ask:\n  "How heavy is this repo for an AI agent? What should you avoid reading?"\n`,
+      );
+      return 0;
+    }
     case 'usage-error':
       process.stderr.write(`${TOOL_NAME}: ${command.message}\nRun "${TOOL_NAME} --help" for usage.\n`);
       return 2;

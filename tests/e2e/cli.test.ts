@@ -106,6 +106,18 @@ describe('repo-tokenmap CLI', () => {
     expect(run(['--help']).stdout).toContain('Usage: repo-tokenmap [path] [options]');
   });
 
+  it('installs the Claude skill with --install-skill', async () => {
+    const configDir = join(work, 'claude-config');
+    const { code, stdout, stderr } = run(['--install-skill'], { CLAUDE_CONFIG_DIR: configDir });
+    expect(stderr).toBe('');
+    expect(code).toBe(0);
+    const target = join(configDir, 'skills', 'repo-tokenmap', 'SKILL.md');
+    expect(stdout).toContain(`Installed the Claude Code skill: ${target}`);
+    const installed = await readFile(target, 'utf8');
+    expect(installed).toBe(await readFile(join('skills', 'repo-tokenmap', 'SKILL.md'), 'utf8'));
+    expect(installed).toMatch(/^---\r?\nname: repo-tokenmap\r?\n/);
+  });
+
   it('exits with 2 on bad usage', () => {
     const unknown = run(['--nope']);
     expect(unknown.code).toBe(2);
