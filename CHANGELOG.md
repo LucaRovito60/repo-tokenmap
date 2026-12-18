@@ -4,6 +4,10 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-18
+
+First stable release. Options, exit codes and the JSON format (`schemaVersion: 1`) are now covered by the stability policy in the README.
+
 ### Added
 
 - Large files are flagged: every file over ~20K estimated tokens (10% of a 200K window), in a new "Worth a look" section of the summary, in the treemap and in the JSON (`insights.largeFiles`).
@@ -45,6 +49,7 @@ First public preview.
 - Self-contained dark-mode HTML treemap, zoomable, offline, opened in the default browser.
 - `--out`, `--open`, `--no-open` and `--json <file|->`.
 
-[Unreleased]: https://github.com/LucaRovito60/repo-tokenmap/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/LucaRovito60/repo-tokenmap/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/LucaRovito60/repo-tokenmap/compare/v0.10.0...v1.0.0
 [0.10.0]: https://github.com/LucaRovito60/repo-tokenmap/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/LucaRovito60/repo-tokenmap/releases/tag/v0.9.0
