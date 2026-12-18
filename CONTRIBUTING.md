@@ -4,7 +4,7 @@ Thanks for taking the time. repo-tokenmap is small on purpose, so a short read f
 
 ## Scope
 
-repo-tokenmap measures and shows where the tokens of a repository are: a terminal summary, a treemap and JSON. It is not going to grow ignore-file generation, CLAUDE.md editing, session-log analysis, an MCP server, config files, watch mode or cost estimates. Ideas in those areas are better served by the tools listed in the README.
+repo-tokenmap measures and shows where the tokens of a repository are: a terminal summary, a treemap and JSON. It tags large files and likely noise, but it is not going to grow ignore-file generation, CLAUDE.md editing, session-log analysis, an MCP server, config files, watch mode or cost estimates. Ideas in those areas are better served by the tools listed in the README.
 
 Bug reports, wrong counts compared with `git ls-files`, platform problems and treemap readability issues are very welcome.
 
