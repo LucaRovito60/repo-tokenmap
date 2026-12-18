@@ -14,6 +14,8 @@ npx repo-tokenmap .
 
 No install, no account, no config. It needs [Node.js](https://nodejs.org) 22 or later.
 
+**See it on popular repos:** the [TokenMap Index](https://lucarovito60.github.io/tokenmap-index/) runs repo-tokenmap every week on 20 well-known open-source repositories (React, Next.js, Node.js, VS Code and more), with a treemap and a README badge for each.
+
 ## Why
 
 AI coding agents (Claude Code, Cursor, Codex, Copilot and the like) work inside a limited **context window**. A few oversized files (lockfiles, source maps, fixtures, generated code, data dumps) can quietly take a large share of it. repo-tokenmap shows you where the weight is, so you can decide what an agent should read and what it should skip.
