@@ -53,4 +53,6 @@ export default defineConfig({
   // them, and bundling the BPE ranks would bloat dist/cli.js.
   banner: { js: '#!/usr/bin/env node' },
   esbuildPlugins: [reportClient],
+  // The Claude skill is inlined as text, so --install-skill needs no extra file in the package.
+  loader: { '.md': 'text' },
 });

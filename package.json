@@ -1,6 +1,6 @@
 {
   "name": "repo-tokenmap",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "See where your repo's tokens go: a terminal summary and a zoomable treemap, 100% local.",
   "author": "Luca Rovito",
   "repository": {

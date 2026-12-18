@@ -15,6 +15,7 @@ describe('parseCommand', () => {
     expect(parseCommand(['-h'])).toEqual({ kind: 'help' });
     expect(parseCommand(['--version'])).toEqual({ kind: 'version' });
     expect(parseCommand(['-v'])).toEqual({ kind: 'version' });
+    expect(parseCommand(['--install-skill'])).toEqual({ kind: 'install-skill' });
   });
 
   it('reads --out and --open / --no-open', () => {

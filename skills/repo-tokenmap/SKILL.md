@@ -62,7 +62,11 @@ Check `schemaVersion` first; if it is not `1`, say the format changed and read t
 
 ## Install
 
-Copy this folder to `~/.claude/skills/repo-tokenmap/` (personal) or `.claude/skills/repo-tokenmap/` in a project.
+```bash
+npx -y repo-tokenmap@latest --install-skill
+```
+
+That copies this file to `~/.claude/skills/repo-tokenmap/SKILL.md`. To share it with a team instead, copy the folder to `.claude/skills/repo-tokenmap/` in the project.
 
 ## How to report
 
