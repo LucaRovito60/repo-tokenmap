@@ -9,10 +9,11 @@ Local CLI that shows where the tokens of a repository are: a terminal summary pl
 In:
 
 1. Scan a directory, respecting `.gitignore` (nested ones included) and skipping binary files.
-2. Terminal summary: total tokens, share of common context-window sizes, top 10 heaviest files, breakdown by top-level folder.
-3. One self-contained HTML report with a zoomable treemap, opened in the default browser.
+2. Terminal summary: total tokens, share of common context-window sizes, top 10 heaviest files, breakdown by top-level folder, large files and likely noise ("Worth a look").
+3. One self-contained HTML report with a zoomable, searchable treemap, opened in the default browser.
+4. `--json` with the same numbers, and `--exclude <pattern>` (a flag, not a config file).
 
-Out (do not build, do not propose): ignore-file suggestions, repo-map export for CLAUDE.md, session-log analysis, MCP server, config files, watch mode, cost estimates.
+Out (do not build, do not propose): writing or suggesting ignore files (tagging noise is in, acting on it is out), repo-map export for CLAUDE.md, session-log analysis, MCP server, config files, watch mode, cost estimates.
 
 ## Stack
 
@@ -60,7 +61,7 @@ docs/          # demo GIF and screenshots for the README
 - `npm run typecheck` - `tsc --noEmit` for Node code and for the browser code in `src/report/client/` (tsup does not type-check)
 - `node dist/cli.js <path>` - run the built CLI
 
-Tokenizer: `gpt-tokenizer`, encoding `o200k_base`, wrapped in `src/tokenizer/index.ts` (special-token strings are counted as text, never thrown on). Ignore rules: `ignore` (zero dependencies, the gitignore matcher used by ESLint and Prettier; writing a correct matcher by hand is error-prone), wrapped in `src/scanner/ignore-rules.ts`. The scanner is checked against `git ls-files` in `tests/scanner/scan.test.ts`. The public name lives only in `src/constants.ts` and `package.json`. `package.json` is publishable since 0.9.0: never run `npm publish` without the owner's go.
+Tokenizer: `gpt-tokenizer`, encoding `o200k_base`, wrapped in `src/tokenizer/index.ts` (special-token strings are counted as text, never thrown on). Ignore rules: `ignore` (zero dependencies, the gitignore matcher used by ESLint and Prettier; writing a correct matcher by hand is error-prone), wrapped in `src/scanner/ignore-rules.ts`. The scanner is checked against `git ls-files` in `tests/scanner/scan.test.ts`. Large files (`LARGE_FILE_TOKENS` in `src/constants.ts`) and noise (`src/report/insights.ts`, kinds in `src/report/noise-kinds.ts`) are heuristics documented in the README: keep the rules conservative and update the README table when they change. `src/report/view.ts` and `noise-kinds.ts` are shared with the browser code, so they must not import Node modules. `scripts/record-demo.mjs` regenerates `docs/demo.gif` (maintainer tool: needs Chrome and ffmpeg). The JSON format is stable within `schemaVersion: 1`: add fields, never remove or rename. The public name lives only in `src/constants.ts` and `package.json`. `package.json` is publishable since 0.9.0: never run `npm publish` without the owner's go.
 
 ## Working style
 

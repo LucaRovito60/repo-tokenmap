@@ -4,6 +4,24 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- Large files are flagged: every file over ~20K estimated tokens (10% of a 200K window), in a new "Worth a look" section of the summary, in the treemap and in the JSON (`insights.largeFiles`).
+- Likely noise is tagged and measured: lockfiles, test snapshots, minified files, generated files and SVG images (`files[].noise` and `insights.noise` in the JSON). The summary says what is left without them.
+- Treemap: a button to highlight large files, a button to hide noise (totals, context-window cards and panels follow), search for files and folders (`/`), and click a file to copy its path.
+- `-x, --exclude <pattern>`: leave files out on top of `.gitignore`, with the same syntax. Repeatable.
+- README: a plain-language introduction to tokens and context windows, the noise rules, and a stability policy.
+
+### Changed
+
+- Clicking a file in the treemap copies its path instead of zooming into its folder. Folders still zoom.
+- The summary says `×17 does not fit` instead of `1664%` when a repo is larger than a window, and groups thousands in file counts.
+- The Claude skill in `skills/repo-tokenmap/` is no longer a draft and uses the new `insights` fields.
+
+### Fixed
+
+- `repo-tokenmap | head` no longer ends with an EPIPE error.
+
 ## [0.10.0] - 2026-12-18
 
 ### Changed

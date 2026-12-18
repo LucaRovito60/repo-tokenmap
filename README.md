@@ -6,47 +6,74 @@
 
 > See where your repo's tokens go. One command, 100% local, an interactive treemap in your browser.
 
-![Treemap of the React repository: about 10.6M estimated tokens in 7,303 files, with yarn.lock files and test folders standing out](docs/treemap.jpg)
+![repo-tokenmap on the Vite repository: the terminal summary, then the treemap, hiding lockfiles, searching and copying a path](docs/demo.gif)
 
 ```bash
 npx repo-tokenmap .
 ```
 
+No install, no account, no config. It needs [Node.js](https://nodejs.org) 22 or later.
+
 ## Why
 
-AI coding agents work inside a limited context window. A few oversized files (lockfiles, source maps, fixtures, generated code, data dumps) can quietly take a large share of it. repo-tokenmap shows you where the weight is, so you can decide what an agent should read and what it should skip.
+AI coding agents (Claude Code, Cursor, Codex, Copilot and the like) work inside a limited **context window**. A few oversized files (lockfiles, source maps, fixtures, generated code, data dumps) can quietly take a large share of it. repo-tokenmap shows you where the weight is, so you can decide what an agent should read and what it should skip.
+
+## New to tokens? Start here
+
+- **A token** is the unit a language model reads: roughly three or four characters of English or code. Models do not see files, they see tokens.
+- **A context window** is how many tokens a model can hold at once: its working memory for the task. Common sizes are 128K, 200K and 1M tokens. Your prompt, the files the agent opens and its own answers all share that space.
+- **"×12 does not fit" is normal.** Almost no real repository fits in a context window, and it does not have to: an agent opens files as it needs them. What matters is *which* files it opens.
+- **The files to watch are the big ones.** One 40K-token file takes a fifth of a 200K window by itself. If the agent opens three of those, most of its memory is gone before it starts working, and answers get worse.
+
+What to do with the report:
+
+1. Look at **Worth a look** in the terminal, or at the two buttons above the treemap. They tell you how many files are large and how much of the repo is lockfiles and generated files.
+2. In the treemap, the big boxes are the expensive files. **Click a file to copy its path**, then tell your agent what to do with it: "do not read `package-lock.json`", or "only read the first 100 lines of `src/big-file.ts`".
+3. If a large file is your own code, consider splitting it. Smaller files are cheaper for an agent to read and easier for it to edit.
+4. Most agents have a way to leave paths out for good. Check your tool's documentation; repo-tokenmap measures and never changes your files.
 
 ## What you get
 
-- **Terminal summary**: estimated total tokens, share of a 128K, 200K and 1M context window, the 10 heaviest files and a breakdown by top-level folder.
-- **Interactive treemap**: one self-contained HTML file in dark mode. Folders open as deep as space allows. Click a folder or file to zoom in, use the breadcrumbs or Esc to go back, hover for details. Files are coloured by extension. It works offline.
+- **Terminal summary**: estimated total tokens, share of a 128K, 200K and 1M context window, the 10 heaviest files, a breakdown by top-level folder, and a short **Worth a look** section.
+- **Large files, flagged**: every file over ~20K estimated tokens, which is 10% of a 200K window for a single file.
+- **Noise, measured**: lockfiles, test snapshots, minified files, generated files and SVG images are tagged, so you can see how much of the total they are and what is left without them.
+- **Interactive treemap**: one self-contained HTML file in dark mode. Folders open as deep as space allows. Click a folder to zoom in, click a file to copy its path, search with `/`, highlight the large files or hide the noise with one click. It works offline.
+- **JSON** for scripts and agent skills, with the same numbers.
 - **Private by design**: nothing leaves your machine. No telemetry, no update checks, no network calls. The report page even blocks network requests with a Content-Security-Policy.
 
 ```
 repo-tokenmap 1.0.0 · /home/me/repo-tokenmap
 
-  ~50.2K tokens (estimated) in 29 files · 142.3 KiB
+  ~82K tokens (estimated) in 58 files · 252.1 KiB
 
   Share of a context window
-  128K  █████████░░░░░░░░░░░░░░░    39%
-  200K  ██████░░░░░░░░░░░░░░░░░░    25%
-  1M    █░░░░░░░░░░░░░░░░░░░░░░░     5%
+  128K  ███████████████░░░░░░░░░    64%
+  200K  ██████████░░░░░░░░░░░░░░    41%
+  1M    ██░░░░░░░░░░░░░░░░░░░░░░     8%
 
   Top 10 files                                    Tokens  Share
-  package-lock.json                               ~36.2K    72%
-  tests/scanner/scan.test.ts                       ~1.5K     3%
-  src/scanner/index.ts                             ~1.2K     2%
+  package-lock.json                               ~36.5K    45%  lockfile
+  src/report/client/main.ts                        ~6.6K     8%
+  src/report/html.ts                               ~4.9K     6%
   ...
 
   By folder                                       Tokens  Share   Files
-  (root files)                                    ~38.6K    77%       9
-  src                                              ~6.4K    13%      12
-  tests                                            ~5.2K    10%       7
+  (root files)                                    ~42.1K    51%      11
+  src                                             ~24.5K    30%      23
+  tests                                           ~13.7K    17%      18
+  ...
 
+  Worth a look
+  ! 1 file over ~20K tokens (10% of a 200K window): ~36.5K, 45% of the total
+  ! ~36.5K tokens (45%) in lockfiles: ~45.5K without them
+
+  Skipped 1 file: 1 binary.
   Estimates from the o200k_base (via gpt-tokenizer) tokenizer. Other models count differently.
 
   Treemap: /tmp/repo-tokenmap/repo-tokenmap.tokenmap.html
 ```
+
+![Treemap of the React repository: about 10.6M estimated tokens in 7,303 files, with yarn.lock files and test folders standing out](docs/treemap.jpg)
 
 ## Usage
 
@@ -61,10 +88,17 @@ npx repo-tokenmap [path] [options]
 | `--no-open` | Do not open the treemap in the browser. |
 | `--open` | Open it even when output is piped or `CI` is set (by default it opens only in an interactive terminal). |
 | `--json <file>` | Also write the same data as JSON. `--json -` prints only the JSON to standard output: no summary, no browser, no HTML unless `--out` is given. |
+| `-x, --exclude <pattern>` | Leave out matching files, on top of `.gitignore`. Same syntax as a `.gitignore` line, relative to the scanned folder. Repeat it for more patterns. |
 | `-h, --help` | Show help. |
 | `-v, --version` | Show the version. |
 
-Requires Node.js 22 or later. Output has no colours when `NO_COLOR` is set or when it is piped. Exit codes: `0` success, `1` runtime error, `2` bad usage.
+```bash
+npx repo-tokenmap . -x "tests/" -x "*.md"   # what is left without tests and docs?
+npx repo-tokenmap packages/api              # one folder of a monorepo
+npx repo-tokenmap . --json - | jq '.insights'
+```
+
+Output has no colours when `NO_COLOR` is set or when it is piped. Exit codes: `0` success, `1` runtime error (for example the report could not be written), `2` bad usage (unknown option, path that is not a folder).
 
 ## JSON output
 
@@ -76,26 +110,55 @@ npx repo-tokenmap . --json - > tokens.json
 
 ```jsonc
 {
-  "schemaVersion": 1,          // bumped on any breaking change
+  "schemaVersion": 1,
   "tool": "repo-tokenmap",
-  "version": "0.10.0",
+  "version": "1.0.0",
   "estimated": true,           // always: see "How tokens are counted"
   "tokenizer": "o200k_base (via gpt-tokenizer)",
-  "generatedAt": "2026-12-17T17:02:12.749Z",
+  "generatedAt": "2026-12-18T09:02:12.749Z",
   "root": "/home/me/my-app",
-  "totals": { "tokens": 64892, "bytes": 198473, "files": 46, "skippedFiles": 1 },
-  "contextWindows": [{ "label": "200K", "tokens": 200000, "share": 0.3245 }],
-  "folders": [{ "name": "src", "tokens": 9120, "files": 14, "share": 0.1405 }],
-  "files": [{ "path": "package-lock.json", "tokens": 36210, "bytes": 93220, "share": 0.558 }],
-  "skipped": [{ "path": "docs/treemap.jpg", "bytes": 56187, "reason": "binary" }]
+  "excluded": [],              // patterns given with --exclude
+  "totals": { "tokens": 82013, "bytes": 258150, "files": 58, "skippedFiles": 1 },
+  "contextWindows": [{ "label": "200K", "tokens": 200000, "share": 0.4101 }],
+  "folders": [{ "name": "src", "tokens": 24512, "files": 23, "share": 0.2989 }],
+  "files": [
+    { "path": "package-lock.json", "tokens": 36514, "bytes": 94007, "share": 0.4452, "noise": "lockfile" },
+    { "path": "src/report/client/main.ts", "tokens": 6630, "bytes": 23406, "share": 0.0808 }
+  ],
+  "insights": {
+    "largeFiles": { "thresholdTokens": 20000, "count": 1, "tokens": 36514, "share": 0.4452 },
+    "noise": {
+      "tokens": 36514, "files": 1, "share": 0.4452,
+      "kinds": [{ "kind": "lockfile", "tokens": 36514, "files": 1, "share": 0.4452 }]
+    }
+  },
+  "skipped": [{ "path": "docs/treemap.jpg", "bytes": 516592, "reason": "binary" }]
 }
 ```
 
-`files` lists every counted file, heaviest first; `share` is a fraction of the total (0 to 1), or of the window for `contextWindows`. Skip reasons: `binary`, `too-large`, `symlink`, `unreadable`.
+`files` lists every counted file, heaviest first; `share` is a fraction of the total (0 to 1), or of the window for `contextWindows`. `noise` is present only on tagged files: `lockfile`, `snapshot`, `minified`, `generated` or `svg`. Skip reasons: `binary`, `too-large`, `symlink`, `unreadable`.
+
+## Large files and noise
+
+Two simple rules, applied the same way in the terminal, the treemap and the JSON.
+
+**Large file:** ~20,000 estimated tokens or more. That is 10% of a 200K context window for one file.
+
+**Noise:** files that weigh a lot and that an agent rarely needs to read. The rules are deliberately conservative: a file is tagged only when its name or its first lines make the case clear.
+
+| Kind | Tagged when |
+| --- | --- |
+| `lockfile` | The file name is a known lockfile: `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `bun.lock`, `Cargo.lock`, `poetry.lock`, `uv.lock`, `Gemfile.lock`, `composer.lock`, `go.sum` and similar. |
+| `snapshot` | `*.snap`, or anything inside a `__snapshots__/` folder. |
+| `minified` | `*.min.js`, `*.min.css` and similar names, or a script or stylesheet whose lines average more than 500 characters. |
+| `generated` | Source maps (`*.map`), protobuf and similar outputs (`*.pb.go`, `*_pb2.py`, `*.g.dart`, `*.generated.*`), or a "generated, do not edit" or `@generated` marker in the first 10 lines. |
+| `svg` | `*.svg`. SVG is text, so it counts, but it is an image. |
+
+Noise is a hint, not a verdict: sometimes the lockfile is exactly what you are debugging. Nothing is removed from the totals unless you hide it in the treemap or exclude it yourself with `--exclude`.
 
 ## Use it from Claude Code
 
-`skills/repo-tokenmap/` holds a Claude skill that runs `repo-tokenmap --json -` and reports the result with the same honesty rules as this README. Copy the folder to `~/.claude/skills/` (or `.claude/skills/` in a project) to use it.
+`skills/repo-tokenmap/` holds a Claude skill that runs `repo-tokenmap --json -` and reports the result with the same honesty rules as this README. Copy the folder to `~/.claude/skills/` (or `.claude/skills/` in a project) to use it, then ask "how heavy is this repo for an agent?".
 
 ## What is scanned
 
@@ -115,7 +178,16 @@ Counts are **estimates**, and the tool always shows them with a `~`.
 
 ## What it does not do
 
-repo-tokenmap measures what is on disk. An agent does not load a whole repository at once, so these numbers describe the potential weight of files, not the live content of a session. It does not write ignore files, does not edit your `CLAUDE.md` and does not estimate costs.
+repo-tokenmap measures what is on disk. An agent does not load a whole repository at once, so these numbers describe the potential weight of files, not the live content of a session. It tags likely noise but never writes ignore files for you, does not edit your `CLAUDE.md` and does not estimate costs.
+
+## Stability
+
+From 1.0.0 the project follows [Semantic Versioning](https://semver.org/):
+
+- **Options and exit codes** listed above do not change meaning within 1.x.
+- **JSON:** within `schemaVersion: 1` fields are never removed or renamed and never change meaning. New fields may be added, so ignore the ones you do not know.
+- **What may move in a minor release:** the list of noise rules and the wording and layout of the terminal summary and the treemap. Parse the JSON, not the terminal text.
+- **Token counts** can shift slightly when the tokenizer library is updated. They are estimates either way.
 
 ## Similar tools
 
@@ -129,7 +201,7 @@ This is a crowded space, and several tools do part of this well. A short, honest
 | [Mindwalk](https://github.com/cosmtrek/mindwalk) | Replays Claude Code and Codex sessions on a 3D map of the codebase. | Shows what an agent touched in a session, not a token budget of the repo. |
 | [tokenmiser](https://github.com/phlx0/tokenmiser) | Generates `.claudeignore`, a codebase index and settings to cut Claude Code usage. | Acts on the repo; repo-tokenmap only measures. |
 
-**Where repo-tokenmap fits:** one command, zero config, and a focused visual answer to "which files are heavy?": a terminal summary plus a zoomable treemap you can open offline and share as a single HTML file. If you need packing, ignore files or session analysis, use one of the tools above.
+**Where repo-tokenmap fits:** one command, zero config, and a focused visual answer to "which files are heavy?": a terminal summary plus a zoomable, searchable treemap you can open offline and share as a single HTML file, with large files and lockfile-style noise called out. If you need packing, ignore files or session analysis, use one of the tools above.
 
 ## Development
 
