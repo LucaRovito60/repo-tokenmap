@@ -30,7 +30,13 @@ const reportClient: Plugin = {
       return {
         contents: `export default ${JSON.stringify(code)};`,
         loader: 'js',
-        watchFiles: ['src/report/client/main.ts', 'src/report/data.ts', 'src/cli/format.ts'],
+        watchFiles: [
+          'src/report/client/main.ts',
+          'src/report/data.ts',
+          'src/report/view.ts',
+          'src/report/noise-kinds.ts',
+          'src/cli/format.ts',
+        ],
       };
     });
   },

@@ -75,6 +75,22 @@ describe('repo-tokenmap CLI', () => {
     expect(report.files.filter((f) => f.path.startsWith('src/') || f.path.endsWith('.md'))).toEqual([]);
   });
 
+  it.skipIf(process.platform === 'win32')('stops quietly when the reader closes the pipe', async () => {
+    // Enough files for the JSON to overflow a pipe buffer, so the write really fails.
+    const many: Record<string, string> = {};
+    for (let i = 0; i < 2000; i++) many[`src/module-${i}/some-long-file-name-${i}.ts`] = `export const v${i} = ${i};\n`;
+    const big = await materialize(many);
+    try {
+      const quote = (text: string) => `'${text.replace(/'/g, `'\\''`)}'`;
+      const command = `${quote(process.execPath)} ${quote(cli)} ${quote(big)} --json - | head -n 1`;
+      const result = spawnSync('sh', ['-c', command], { encoding: 'utf8' });
+      expect(result.stderr).toBe('');
+      expect(result.stdout).toBe('{\n');
+    } finally {
+      await rm(big, { recursive: true, force: true });
+    }
+  });
+
   it('writes JSON next to the summary with --json <file>', async () => {
     const json = join(work, 'report.json');
     const { code, stdout } = run([repo, '--json', json, '--out', join(work, 'r2.html')]);

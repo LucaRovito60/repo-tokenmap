@@ -1,7 +1,7 @@
 import { stat } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import reportClient from 'virtual:report-client';
-import { CONTEXT_WINDOWS, TOKENIZER_LABEL, TOOL_NAME, VERSION } from '../constants.js';
+import { CONTEXT_WINDOWS, LARGE_FILE_TOKENS, TOKENIZER_LABEL, TOOL_NAME, VERSION } from '../constants.js';
 import { analyze } from '../report/analyze.js';
 import { toReportData } from '../report/data.js';
 import { toJsonReport } from '../report/json.js';
@@ -84,7 +84,7 @@ async function main(): Promise<number> {
   if (jsonToStdout && command.out === undefined) return 0;
 
   const reportPath = command.out === undefined ? defaultReportPath(analysis.tree.name) : resolve(command.out);
-  if (!(await tryWrite(reportPath, renderHtml(toReportData(analysis, meta), reportClient), 'treemap'))) {
+  if (!(await tryWrite(reportPath, renderHtml(toReportData(analysis, { ...meta, largeFileTokens: LARGE_FILE_TOKENS }), reportClient), 'treemap'))) {
     return 1;
   }
   if (jsonToStdout) return 0;
@@ -108,6 +108,12 @@ async function tryWrite(path: string, content: string, what: string): Promise<bo
     return false;
   }
 }
+
+// `repo-tokenmap | head` closes the pipe early: stop quietly, as cat does.
+process.stdout.on('error', (error: NodeJS.ErrnoException) => {
+  if (error.code === 'EPIPE') process.exit(0);
+  throw error;
+});
 
 main().then(
   (code) => {

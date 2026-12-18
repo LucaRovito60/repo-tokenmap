@@ -14,6 +14,8 @@ const data: ReportData = {
   skipped: {},
   windows: [{ label: '200K', tokens: 200_000 }],
   generatedAt: '2026-12-17T00:00:00.000Z',
+  largeFileTokens: 20_000,
+  excluded: [],
   tree: { n: 'my <repo>', t: 3, b: 9, c: [{ n: '</script><img src=x onerror=alert(1)>.ts', t: 3, b: 9 }] },
 };
 
