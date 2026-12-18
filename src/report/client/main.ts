@@ -4,7 +4,7 @@
 // File names come from the scanned repo: they are only ever written with
 // textContent / setAttribute, never as HTML.
 import { hierarchy, treemap, treemapSquarify, type HierarchyNode, type HierarchyRectangularNode } from 'd3-hierarchy';
-import { formatBytes, formatShare as pct, formatTokens } from '../../cli/format.js';
+import { formatBytes, formatCount, formatShare as pct, formatTimes, formatTokens } from '../../cli/format.js';
 import type { ReportData, ReportNode } from '../data.js';
 import { joinLabels, NOISE_KINDS, NOISE_LABELS } from '../noise-kinds.js';
 import { searchTree, treeStats, withoutNoise, type SearchHit } from '../view.js';
@@ -292,7 +292,7 @@ function renderHeader(): void {
   const sub = must('sub');
   sub.replaceChildren(
     'estimated · ',
-    el('b', stats.files.toLocaleString('en-US')),
+    el('b', formatCount(stats.files)),
     stats.files === 1 ? ' file · ' : ' files · ',
     el('b', formatBytes(root.data.b)),
     ' of text',
@@ -305,7 +305,7 @@ function renderHeader(): void {
     const share = total / w.tokens;
     const card = el('div', '', share > 1 ? 'win over' : 'win');
     card.append(el('div', `${w.label} context window`, 'label'));
-    const value = el('div', share > 1 ? `×${share >= 10 ? Math.round(share) : share.toFixed(1)}` : pct(share), 'value');
+    const value = el('div', share > 1 ? formatTimes(share) : pct(share), 'value');
     if (share > 1) value.append(el('small', 'does not fit'));
     card.append(value);
     const bar = el('div', '', 'bar');
@@ -343,7 +343,7 @@ function renderInsights(): void {
     });
     b.title = `A file this big takes 10% or more of a 200K context window by itself.`;
     b.append(
-      el('b', `${stats.largeFiles.toLocaleString('en-US')} large ${stats.largeFiles === 1 ? 'file' : 'files'}`),
+      el('b', `${formatCount(stats.largeFiles)} large ${stats.largeFiles === 1 ? 'file' : 'files'}`),
       ` over ${formatTokens(data.largeFileTokens)} tokens${stats.largeFiles === 1 ? '' : ' each'} · ${formatTokens(stats.largeTokens)} (${pct(stats.largeTokens / total)})`,
       el('span', onlyLarge ? 'Highlighted' : 'Highlight', 'act'),
     );
@@ -520,7 +520,7 @@ function renderResults(): void {
     results.append(li);
   });
   if (hits.length > MAX_RESULTS) {
-    results.append(el('li', `${(hits.length - MAX_RESULTS).toLocaleString('en-US')} more: they are lit in the map`, 'empty'));
+    results.append(el('li', `${formatCount(hits.length - MAX_RESULTS)} more: they are lit in the map`, 'empty'));
   }
 }
 

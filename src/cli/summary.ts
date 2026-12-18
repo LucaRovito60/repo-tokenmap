@@ -3,7 +3,7 @@ import { topFiles, topLevelBreakdown, windowShare } from '../report/aggregate.js
 import type { Analysis } from '../report/analyze.js';
 import { findInsights, joinLabels, NOISE_LABELS, type NoiseKind } from '../report/insights.js';
 import type { SkipReason } from '../scanner/index.js';
-import { bar, formatBytes, formatShare, formatTokens, truncateMiddle } from './format.js';
+import { bar, formatBytes, formatCount, formatShare, formatTimes, formatTokens, truncateMiddle } from './format.js';
 
 export interface RenderOptions {
   /** ANSI colours on or off. Off must read just as well. */
@@ -42,7 +42,7 @@ export function renderSummary(analysis: Analysis, options: RenderOptions): strin
   if (analysis.excluded.length > 0) lines.push(`${s.dim(`Excluded: ${analysis.excluded.join(', ')}`)}`);
   lines.push('');
   lines.push(
-    `  ${s.bold(formatTokens(total))} tokens ${s.dim('(estimated)')} in ${fileCount} ${plural(fileCount, 'file')} ${s.dim('·')} ${formatBytes(analysis.totalBytes)}`,
+    `  ${s.bold(formatTokens(total))} tokens ${s.dim('(estimated)')} in ${formatCount(fileCount)} ${plural(fileCount, 'file')} ${s.dim('·')} ${formatBytes(analysis.totalBytes)}`,
     '',
   );
 
@@ -52,7 +52,7 @@ export function renderSummary(analysis: Analysis, options: RenderOptions): strin
     lines.push(`  ${s.bold('Share of a context window')}`);
     for (const window of CONTEXT_WINDOWS) {
       const share = windowShare(total, window.tokens);
-      const label = share > 1 ? s.red(formatShare(share).padStart(6)) : formatShare(share).padStart(6);
+      const label = share > 1 ? s.red(formatTimes(share).padStart(6)) : formatShare(share).padStart(6);
       lines.push(`  ${window.label.padEnd(5)} ${s.cyan(bar(share, 24))} ${label}${share > 1 ? s.dim('  does not fit') : ''}`);
     }
     lines.push('');
@@ -71,7 +71,7 @@ export function renderSummary(analysis: Analysis, options: RenderOptions): strin
     lines.push(`  ${s.bold('By folder'.padEnd(pathWidth))}  ${'Tokens'.padStart(8)}  ${'Share'.padStart(5)}  ${'Files'.padStart(6)}`);
     for (const row of folders) {
       lines.push(
-        `  ${truncateMiddle(row.name, pathWidth).padEnd(pathWidth)}  ${formatTokens(row.tokens).padStart(8)}  ${formatShare(row.share).padStart(5)}  ${String(row.files).padStart(6)}`,
+        `  ${truncateMiddle(row.name, pathWidth).padEnd(pathWidth)}  ${formatTokens(row.tokens).padStart(8)}  ${formatShare(row.share).padStart(5)}  ${formatCount(row.files).padStart(6)}`,
       );
     }
     lines.push('');
@@ -81,7 +81,7 @@ export function renderSummary(analysis: Analysis, options: RenderOptions): strin
     if (insights.large.files.length > 0) {
       const n = insights.large.files.length;
       notes.push(
-        `${s.yellow('!')} ${n} ${plural(n, 'file')} over ${formatTokens(insights.large.thresholdTokens)} tokens${n === 1 ? '' : ' each'} ${s.dim(`(${LARGE_FILE_NOTE})`)}: ${formatTokens(insights.large.tokens)}, ${formatShare(share(insights.large.tokens, total))} of the total`,
+        `${s.yellow('!')} ${formatCount(n)} ${plural(n, 'file')} over ${formatTokens(insights.large.thresholdTokens)} tokens${n === 1 ? '' : ' each'} ${s.dim(`(${LARGE_FILE_NOTE})`)}: ${formatTokens(insights.large.tokens)}, ${formatShare(share(insights.large.tokens, total))} of the total`,
       );
     }
     if (insights.noise.tokens > 0) {
@@ -101,7 +101,7 @@ export function renderSummary(analysis: Analysis, options: RenderOptions): strin
     const counts = new Map<SkipReason, number>();
     for (const f of analysis.skipped) counts.set(f.reason, (counts.get(f.reason) ?? 0) + 1);
     const parts = [...counts].map(([reason, n]) => `${n} ${SKIP_LABELS[reason]}`);
-    lines.push(`  ${s.dim(`Skipped ${analysis.skipped.length} ${plural(analysis.skipped.length, 'file')}: ${parts.join(', ')}.`)}`);
+    lines.push(`  ${s.dim(`Skipped ${formatCount(analysis.skipped.length)} ${plural(analysis.skipped.length, 'file')}: ${parts.join(', ')}.`)}`);
   }
   lines.push(`  ${s.dim(`Estimates from the ${TOKENIZER_LABEL} tokenizer. Other models count differently.`)}`);
   return lines.join('\n') + '\n';

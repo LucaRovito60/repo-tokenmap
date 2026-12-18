@@ -33,8 +33,8 @@ const LOCKFILES = new Set([
 const MINIFIED_NAME = /[.-]min\.(js|mjs|cjs|css)$/i;
 const GENERATED_NAME = /(\.map|\.pb\.go|_pb2(_grpc)?\.pyi?|\.pb\.(h|cc)|\.g\.dart|\.freezed\.dart|\.generated\.[a-z]+|\.designer\.cs)$/i;
 const SCRIPT_OR_STYLE = /\.(js|mjs|cjs|css)$/i;
-/** `@generated`, or "generated ... do not edit" (the Go convention and its cousins). */
-const GENERATED_HEADER = /@generated\b|\bgenerated\b.*\bdo not (edit|modify)\b/i;
+/** `@generated`, or "generated ... do not edit" (the Go convention and its cousins), even over two lines. */
+const GENERATED_HEADER = /@generated\b|\bgenerated\b[\s\S]{0,200}?\bdo not (edit|modify)\b/i;
 /** Code this dense is not written by hand. */
 const MINIFIED_AVERAGE_LINE = 500;
 const MINIFIED_MIN_CHARS = 2000;

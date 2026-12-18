@@ -19,6 +19,16 @@ export function formatShare(fraction: number): string {
   return `${Math.round(fraction * 100)}%`;
 }
 
+/** How many times over a window: 1.19 -> "×1.2", 16.64 -> "×17". */
+export function formatTimes(ratio: number): string {
+  return `×${ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1)}`;
+}
+
+/** 2963 -> "2,963", the same on every machine. */
+export function formatCount(n: number): string {
+  return n.toLocaleString('en-US');
+}
+
 /** Shortens a path in the middle so it fits `width`: "src/…/deep/file.ts". */
 export function truncateMiddle(text: string, width: number): string {
   if (text.length <= width) return text;
