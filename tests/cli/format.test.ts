@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bar, formatBytes, formatShare, formatTokens, truncateMiddle } from '../../src/cli/format.js';
+import { bar, formatBytes, formatCount, formatShare, formatTimes, formatTokens, truncateMiddle } from '../../src/cli/format.js';
 
 describe('formatTokens', () => {
   it('always marks numbers as estimates', () => {
@@ -45,5 +45,18 @@ describe('bar', () => {
     expect(bar(0.5, 4)).toBe('██░░');
     expect(bar(3, 4)).toBe('████');
     expect(bar(-1, 4)).toBe('░░░░');
+  });
+});
+
+describe('formatTimes and formatCount', () => {
+  it('says how many times over, rounding from 10 up', () => {
+    expect(formatTimes(1.19)).toBe('×1.2');
+    expect(formatTimes(9.94)).toBe('×9.9');
+    expect(formatTimes(16.64)).toBe('×17');
+  });
+
+  it('groups thousands the same way everywhere', () => {
+    expect(formatCount(58)).toBe('58');
+    expect(formatCount(7303)).toBe('7,303');
   });
 });

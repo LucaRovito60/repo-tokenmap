@@ -36,7 +36,7 @@ describe('renderSummary', () => {
         ~152.1K tokens (estimated) in 4 files · 299.8 KiB
 
         Share of a context window
-        128K  ████████████████████████   119%  does not fit
+        128K  ████████████████████████   ×1.2  does not fit
         200K  ██████████████████░░░░░░    76%
         1M    ████░░░░░░░░░░░░░░░░░░░░    15%
 
